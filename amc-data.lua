@@ -3561,7 +3561,7 @@ do
 		bubble.TextWrapped = true
 		bubble.TextXAlignment = Enum.TextXAlignment.Left
 		bubble.TextYAlignment = Enum.TextYAlignment.Top
-		bubble.PaddingLeft = UDim2... -- placeholder removed
+		bubble.PaddingLeft = UDim.new(0, 12)
 		bubble.Parent = row
 		Instance.new("UICorner", bubble).CornerRadius = UDim.new(0, 12)
 		local bubPad = Instance.new("UIPadding")
