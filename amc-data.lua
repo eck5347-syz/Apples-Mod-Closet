@@ -352,7 +352,7 @@ local function teleportTo(cframe, yOffset)
 	return false
 end
 
--- getFoods() cached for 2 seconds (auto-farm re-scanned workspace every loop before)
+-- getFoods() cached for 2 seconds
 local foodCache, foodCacheTime = nil, 0
 local function getFoods()
 	if foodCache and os.clock() - foodCacheTime < 2 then return foodCache end
@@ -610,7 +610,7 @@ local function setFly(state)
 			if UIS:IsKeyDown(Enum.KeyCode.LeftShift) then move -= Vector3.new(0, 1, 0) end
 			if UIS:IsKeyDown(Enum.KeyCode.Up) then move += Vector3.new(0, 1, 0) end
 			if UIS:IsKeyDown(Enum.KeyCode.Down) then move -= Vector3.new(0, 1, 0) end
-			-- FIX: mobile — drag anywhere on screen to fly (keyboard-less devices)
+			-- FIX: mobile — drag anywhere on screen to fly
 			if IS_TOUCH then
 				for _, inp in ipairs(UIS:GetTouchMoves()) do
 					local cam2 = workspace.CurrentCamera
@@ -1101,8 +1101,7 @@ task.spawn(function()
 end)
 
 -- ================================================================
---  🛠 REGISTER FIX 1: loading screen wrapped in do...end so its
---  ~15 locals release their registers before the main window
+--  🛠 REGISTER FIX 1: loading screen wrapped in do...end
 -- ================================================================
 do
 	local gameIconUrl = "rbxthumb://type=GameIcon&id=" .. game.PlaceId .. "&w=512&h=512"
@@ -1274,11 +1273,14 @@ end
 
 -- ================================================================
 --  🛠 REGISTER FIX 2: hero header wrapped in do...end
+--  (drag handlers below re-find the TitleBar from Main's children)
 -- ================================================================
+local TitleBar
+
 do
 	local HEADER_H = IS_MOBILE and 120 or 116
 
-	local TitleBar = Instance.new("Frame")
+	TitleBar = Instance.new("Frame")
 	TitleBar.Size = UDim2.new(1, 0, 0, HEADER_H)
 	TitleBar.BackgroundTransparency = 1
 	TitleBar.BorderSizePixel = 0
@@ -1403,7 +1405,7 @@ do
 			MinBtn.Text = "–"
 		end
 	end)
-end -- 🛠 end header scope
+end -- 🛠 end header scope (TitleBar stays alive via the outer local)
 
 -- ===== DRAGGING =====
 local dragStart, startPos
@@ -1414,33 +1416,17 @@ local function isDragInput(t)
 end
 
 do
-	TitleBar = nil -- (placeholder removed; TitleBar lives in header scope)
-end
-
--- NOTE: dragging needs the TitleBar, which now lives inside the header
--- scope — so the drag handlers attach via a re-found reference:
-do
-	local TitleBarRef = Main:FindFirstChild("Frame")
-	-- find the TitleBar (first child Frame of Main)
-	for _, c in ipairs(Main:GetChildren()) do
-		if c:IsA("Frame") and c.Name == "Frame" and c.Size == UDim2.new(1, 0, 0, IS_MOBILE and 120 or 116) then
-			TitleBarRef = c
-			break
-		end
-	end
-	if TitleBarRef then
-		TitleBarRef.InputBegan:Connect(function(input)
-			if isDragInput(input.UserInputType) then
-				draggingMain = true
-				dragMoved = false
-				dragStart = input.Position
-				startPos = Main.Position
-				if input.UserInputType == Enum.UserInputType.Touch then
-					Main.Active = true
-				end
+	TitleBar.InputBegan:Connect(function(input)
+		if isDragInput(input.UserInputType) then
+			draggingMain = true
+			dragMoved = false
+			dragStart = input.Position
+			startPos = Main.Position
+			if input.UserInputType == Enum.UserInputType.Touch then
+				Main.Active = true
 			end
-		end)
-	end
+		end
+	end)
 	-- FIX: tracked so it disconnects on unload
 	track(UIS.InputChanged:Connect(function(input)
 		if not draggingMain then return end
@@ -2315,7 +2301,6 @@ createToggle(PageSettings, "⚡ FPS Boost (shadows/fog/particles off)", THEME.GR
 end, "fpsboost")
 
 createSection(PageSettings, "Config 💾")
--- save/load toggles, sliders and waypoints between sessions
 local CONFIG_FILE = "ApplesModCloset_config.json"
 
 local function hasFileApi()
@@ -3090,7 +3075,7 @@ do
 	track(UIS.InputChanged:Connect(function(input)
 		if not fDrag then return end
 		if input.UserInputType == Enum.UserInputType.Touch
-				input.UserInputType == Enum.UserInputType.MouseMovement then
+			or input.UserInputType == Enum.UserInputType.MouseMovement then
 			local delta = input.Position - fStart
 			if delta.Magnitude > 6 then fabMoved = true end
 			fabHolder.Position = UDim2.new(
@@ -3299,7 +3284,7 @@ end)
 
 -- ===== TAB SWITCHING =====
 local pages = { PageTeleport, PageFood, PageFun, PageWaypoints, PagePlayer, PageSettings }
--- (tabBtns already exists from the sidebar section above)
+-- (tabBtns already exists from the sidebar section in Part 1)
 
 local function selectTab(index)
 	for i, page in ipairs(pages) do
@@ -3348,7 +3333,6 @@ if IS_MOBILE then
 end
 
 -- ===== RESPAWN =====
--- FIX: re-apply speed and unstick on respawn
 track(LocalPlayer.CharacterAdded:Connect(function()
 	task.wait(1)
 	getCharacter()
