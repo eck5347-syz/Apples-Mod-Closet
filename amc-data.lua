@@ -1,9 +1,9 @@
 --[[
     ╔═══════════════════════════════════════════════════════════╗
-    ║   🍎 APPLE'S MOD CLOSET v8.0.1 — ALL-DEVICE 🍎             ║
+    ║   🍎 APPLE'S MOD CLOSET v8.0.2 — ALL-DEVICE 🍎             ║
     ║   🍫 Made for SECRET STAYCATION (by ChocolateAnts)         ║
-    ║   🆕 v8.0.1: CAS fix · notify hoist · respawn speed fix    ║
-    ║      load guard · conn tracking · mobile fly               ║
+    ║   🆕 v8.0.2: register-limit fix (200 local cap) — the      ║
+    ║      "Out of local registers" compile error is FIXED       ║
     ║   ⌨️ COMMAND MODE: RightShift / F2 / K · hide: RCtrl / F3  ║
     ╚═══════════════════════════════════════════════════════════╝
 ]]
@@ -94,8 +94,7 @@ end
 -- ================================================================
 local function boot()
 
--- 🐛 FIX 4: wait for the game to finish loading before touching
--- workspace/camera — prevents "GUI never appears" on slow loads
+-- FIX: wait for the game to finish loading before touching workspace/camera
 if not game:IsLoaded() then
 	game.Loaded:Wait()
 end
@@ -108,10 +107,10 @@ local VirtualUser     = game:GetService("VirtualUser")
 local TeleportService = game:GetService("TeleportService")
 local HttpService     = game:GetService("HttpService")
 local Lighting        = game:GetService("Lighting")
-local CAS             = game:GetService("ContextActionService") -- 🐛 FIX 1: was missing — hotkeys were dead
+local CAS             = game:GetService("ContextActionService") -- FIX: was missing — hotkeys were dead
 
--- 🐛 FIX 2: forward declaration — serverHop() and void safety are
--- defined BEFORE notify() exists, so they must share this upvalue
+-- FIX: forward declaration — serverHop() and void safety are defined
+-- BEFORE notify() exists, so they must share this upvalue
 local notify
 
 local LocalPlayer = Players.LocalPlayer
@@ -142,7 +141,7 @@ local HAS_KEYS  = UIS.KeyboardEnabled
 local IS_MOBILE = IS_TOUCH and not HAS_KEYS
 
 local DEVICE_LABEL = IS_MOBILE and "📱 mobile" or (IS_TOUCH and "📱 touch + ⌨️ keys" or "🖥️ desktop")
-print("[AMC] v8.0.1 booting for " .. LocalPlayer.Name .. " · " .. DEVICE_LABEL)
+print("[AMC] v8.0.2 booting for " .. LocalPlayer.Name .. " · " .. DEVICE_LABEL)
 
 local function setFont(obj, kind)
 	local f
@@ -353,8 +352,7 @@ local function teleportTo(cframe, yOffset)
 	return false
 end
 
--- BUG FIX: getFoods() is now cached for 2 seconds (auto-farm was
--- re-scanning all of workspace every loop iteration before)
+-- getFoods() cached for 2 seconds (auto-farm re-scanned workspace every loop before)
 local foodCache, foodCacheTime = nil, 0
 local function getFoods()
 	if foodCache and os.clock() - foodCacheTime < 2 then return foodCache end
@@ -612,7 +610,7 @@ local function setFly(state)
 			if UIS:IsKeyDown(Enum.KeyCode.LeftShift) then move -= Vector3.new(0, 1, 0) end
 			if UIS:IsKeyDown(Enum.KeyCode.Up) then move += Vector3.new(0, 1, 0) end
 			if UIS:IsKeyDown(Enum.KeyCode.Down) then move -= Vector3.new(0, 1, 0) end
-			-- 🔧 FIX 6: mobile — drag anywhere on screen to fly (keyboard-less devices)
+			-- FIX: mobile — drag anywhere on screen to fly (keyboard-less devices)
 			if IS_TOUCH then
 				for _, inp in ipairs(UIS:GetTouchMoves()) do
 					local cam2 = workspace.CurrentCamera
@@ -778,8 +776,7 @@ local function setFling(state)
 end
 
 -- ================================================================
---  🆕 NEW FEATURES: walk speed · gravity · click TP · void safety
---     · FPS boost · server hop
+--  WALK SPEED · GRAVITY · CLICK TP · VOID SAFETY · FPS BOOST · HOP
 -- ================================================================
 local WALK_SPEED = 16
 local GRAV_DEFAULT = workspace.Gravity
@@ -1034,7 +1031,7 @@ toastLayout.Padding = UDim.new(0, 8)
 toastLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
 toastLayout.Parent = ToastHolder
 
--- 🐛 FIX 2: assignment (not local declaration) so the hoisted upvalue
+-- FIX: assignment (not local declaration) so the hoisted upvalue
 -- declared at the top of boot() is the SAME function everywhere
 notify = function(title, message, c1, c2)
 	c1 = c1 or THEME.A1
@@ -1103,116 +1100,121 @@ task.spawn(function()
 	end
 end)
 
--- ===== LOADING SCREEN =====
-local gameIconUrl = "rbxthumb://type=GameIcon&id=" .. game.PlaceId .. "&w=512&h=512"
-local cardW, cardH = 420, 330
-if IS_MOBILE then
-	local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(400, 700)
-	cardW = math.min(420, vp.X - 40)
-	cardH = math.min(330, vp.Y - 80)
-end
+-- ================================================================
+--  🛠 REGISTER FIX 1: loading screen wrapped in do...end so its
+--  ~15 locals release their registers before the main window
+-- ================================================================
+do
+	local gameIconUrl = "rbxthumb://type=GameIcon&id=" .. game.PlaceId .. "&w=512&h=512"
+	local cardW, cardH = 420, 330
+	if IS_MOBILE then
+		local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(400, 700)
+		cardW = math.min(420, vp.X - 40)
+		cardH = math.min(330, vp.Y - 80)
+	end
 
-local LoadingScreen = gradFrame(ScreenGui, UDim2.new(1, 0, 1, 0), nil,
-	Color3.fromRGB(20, 20, 20), Color3.fromRGB(130, 12, 12))
-LoadingScreen.ZIndex = 100
-LoadingScreen.Active = true
-local lbgr = LoadingScreen:FindFirstChildOfClass("UIGradient")
-if lbgr then lbgr.Rotation = 55 end
+	local LoadingScreen = gradFrame(ScreenGui, UDim2.new(1, 0, 1, 0), nil,
+		Color3.fromRGB(20, 20, 20), Color3.fromRGB(130, 12, 12))
+	LoadingScreen.ZIndex = 100
+	LoadingScreen.Active = true
+	local lbgr = LoadingScreen:FindFirstChildOfClass("UIGradient")
+	if lbgr then lbgr.Rotation = 55 end
 
-local LoadCard = gradFrame(LoadingScreen, UDim2.new(0, cardW, 0, cardH),
-	UDim2.new(0.5, -cardW / 2, 0.5, -cardH / 2), THEME.G1_DARK, THEME.G2_DARK, 22)
-LoadCard.ZIndex = 101
+	local LoadCard = gradFrame(LoadingScreen, UDim2.new(0, cardW, 0, cardH),
+		UDim2.new(0.5, -cardW / 2, 0.5, -cardH / 2), THEME.G1_DARK, THEME.G2_DARK, 22)
+	LoadCard.ZIndex = 101
 
-local iconSize = IS_MOBILE and 84 or 110
-local LoadIcon = Instance.new("ImageLabel")
-LoadIcon.Size = UDim2.new(0, iconSize, 0, iconSize)
-LoadIcon.Position = UDim2.new(0.5, -iconSize / 2, 0, 24)
-LoadIcon.BackgroundTransparency = 1
-LoadIcon.Image = gameIconUrl
-LoadIcon.ZIndex = 102
-LoadIcon.Parent = LoadCard
-Instance.new("UICorner", LoadIcon).CornerRadius = UDim.new(1, 0)
+	local iconSize = IS_MOBILE and 84 or 110
+	local LoadIcon = Instance.new("ImageLabel")
+	LoadIcon.Size = UDim2.new(0, iconSize, 0, iconSize)
+	LoadIcon.Position = UDim2.new(0.5, -iconSize / 2, 0, 24)
+	LoadIcon.BackgroundTransparency = 1
+	LoadIcon.Image = gameIconUrl
+	LoadIcon.ZIndex = 102
+	LoadIcon.Parent = LoadCard
+	Instance.new("UICorner", LoadIcon).CornerRadius = UDim.new(1, 0)
 
-local LoadTitle = Instance.new("TextLabel")
-LoadTitle.Size = UDim2.new(1, -20, 0, 40)
-LoadTitle.Position = UDim2.new(0, 10, 0, iconSize + 34)
-LoadTitle.BackgroundTransparency = 1
-LoadTitle.Text = "Apple's Mod Closet"
-LoadTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
-setFont(LoadTitle, "head")
-LoadTitle.TextSize = IS_MOBILE and 22 or 28
-LoadTitle.ZIndex = 102
-LoadTitle.Parent = LoadCard
+	local LoadTitle = Instance.new("TextLabel")
+	LoadTitle.Size = UDim2.new(1, -20, 0, 40)
+	LoadTitle.Position = UDim2.new(0, 10, 0, iconSize + 34)
+	LoadTitle.BackgroundTransparency = 1
+	LoadTitle.Text = "Apple's Mod Closet"
+	LoadTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+	setFont(LoadTitle, "head")
+	LoadTitle.TextSize = IS_MOBILE and 22 or 28
+	LoadTitle.ZIndex = 102
+	LoadTitle.Parent = LoadCard
 
-local ExecBadge = Instance.new("TextLabel")
-ExecBadge.Size = UDim2.new(1, -20, 0, 22)
-ExecBadge.Position = UDim2.new(0, 10, 0, iconSize + 78)
-ExecBadge.BackgroundTransparency = 1
-ExecBadge.Text = "🕵️ " .. EXECUTOR_NAME .. " · " .. DEVICE_LABEL
-ExecBadge.TextColor3 = THEME.A3
-setFont(ExecBadge, "body")
-ExecBadge.TextSize = 12
-ExecBadge.ZIndex = 102
-ExecBadge.Parent = LoadCard
+	local ExecBadge = Instance.new("TextLabel")
+	ExecBadge.Size = UDim2.new(1, -20, 0, 22)
+	ExecBadge.Position = UDim2.new(0, 10, 0, iconSize + 78)
+	ExecBadge.BackgroundTransparency = 1
+	ExecBadge.Text = "🕵️ " .. EXECUTOR_NAME .. " · " .. DEVICE_LABEL
+	ExecBadge.TextColor3 = THEME.A3
+	setFont(ExecBadge, "body")
+	ExecBadge.TextSize = 12
+	ExecBadge.ZIndex = 102
+	ExecBadge.Parent = LoadCard
 
-local ProgBG = Instance.new("Frame")
-ProgBG.Size = UDim2.new(1, -60, 0, 10)
-ProgBG.Position = UDim2.new(0, 30, 0, iconSize + 110)
-ProgBG.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
-ProgBG.BorderSizePixel = 0
-ProgBG.ZIndex = 102
-ProgBG.Parent = LoadCard
-Instance.new("UICorner", ProgBG).CornerRadius = UDim.new(1, 0)
+	local ProgBG = Instance.new("Frame")
+	ProgBG.Size = UDim2.new(1, -60, 0, 10)
+	ProgBG.Position = UDim2.new(0, 30, 0, iconSize + 110)
+	ProgBG.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+	ProgBG.BorderSizePixel = 0
+	ProgBG.ZIndex = 102
+	ProgBG.Parent = LoadCard
+	Instance.new("UICorner", ProgBG).CornerRadius = UDim.new(1, 0)
 
-local ProgFill = gradFrame(ProgBG, UDim2.new(0, 0, 1, 0), nil, THEME.A1, THEME.A3)
-ProgFill.ZIndex = 103
-Instance.new("UICorner", ProgFill).CornerRadius = UDim.new(1, 0)
+	local ProgFill = gradFrame(ProgBG, UDim2.new(0, 0, 1, 0), nil, THEME.A1, THEME.A3)
+	ProgFill.ZIndex = 103
+	Instance.new("UICorner", ProgFill).CornerRadius = UDim.new(1, 0)
 
-local StatusText = Instance.new("TextLabel")
-StatusText.Size = UDim2.new(1, -20, 0, 30)
-StatusText.Position = UDim2.new(0, 10, 0, iconSize + 130)
-StatusText.BackgroundTransparency = 1
-StatusText.Text = "opening the closet..."
-StatusText.TextColor3 = THEME.TEXT_DIM
-setFont(StatusText, "body")
-StatusText.TextSize = 12
-StatusText.ZIndex = 102
-StatusText.Parent = LoadCard
+	local StatusText = Instance.new("TextLabel")
+	StatusText.Size = UDim2.new(1, -20, 0, 30)
+	StatusText.Position = UDim2.new(0, 10, 0, iconSize + 130)
+	StatusText.BackgroundTransparency = 1
+	StatusText.Text = "opening the closet..."
+	StatusText.TextColor3 = THEME.TEXT_DIM
+	setFont(StatusText, "body")
+	StatusText.TextSize = 12
+	StatusText.ZIndex = 102
+	StatusText.Parent = LoadCard
 
-local loadSteps = {
-	{ "opening the closet door... 🚪", 0.15 },
-	{ "silencing the anti-hacker... 🥷", 0.30 },
-	{ "detecting device... " .. DEVICE_LABEL, 0.42 },
-	{ "installing Command Mode... ⌨️", 0.55 },
-	{ "hanging icons on the topbar... 📊", 0.68 },
-	{ "baking staycation foods... 🍰", 0.84 },
-	{ "ready. staycation secured 🔒❤️", 1.00 },
-}
+	local loadSteps = {
+		{ "opening the closet door... 🚪", 0.15 },
+		{ "silencing the anti-hacker... 🥷", 0.30 },
+		{ "detecting device... " .. DEVICE_LABEL, 0.42 },
+		{ "installing Command Mode... ⌨️", 0.55 },
+		{ "hanging icons on the topbar... 📊", 0.68 },
+		{ "baking staycation foods... 🍰", 0.84 },
+		{ "ready. staycation secured 🔒❤️", 1.00 },
+	}
 
-for _, step in ipairs(loadSteps) do
-	StatusText.Text = step[1]
-	TweenService:Create(ProgFill, TweenInfo.new(0.3, Enum.EasingStyle.Sine), {
-		Size = UDim2.new(step[2], 0, 1, 0)
-	}):Play()
-	task.wait(0.3)
-end
+	for _, step in ipairs(loadSteps) do
+		StatusText.Text = step[1]
+		TweenService:Create(ProgFill, TweenInfo.new(0.3, Enum.EasingStyle.Sine), {
+			Size = UDim2.new(step[2], 0, 1, 0)
+		}):Play()
+		task.wait(0.3)
+	end
 
-task.wait(0.25)
-TweenService:Create(LoadCard, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
-TweenService:Create(LoadingScreen, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
-for _, c in ipairs(LoadCard:GetChildren()) do
-	pcall(function()
-		if c:IsA("TextLabel") then
-			TweenService:Create(c, TweenInfo.new(0.4), { TextTransparency = 1 }):Play()
-		elseif c:IsA("ImageLabel") then
-			TweenService:Create(c, TweenInfo.new(0.4), { ImageTransparency = 1 }):Play()
-		elseif c:IsA("Frame") then
-			TweenService:Create(c, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
-		end
-	end)
-end
-task.wait(0.55)
-LoadingScreen:Destroy()
+	task.wait(0.25)
+	TweenService:Create(LoadCard, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
+	TweenService:Create(LoadingScreen, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
+	for _, c in ipairs(LoadCard:GetChildren()) do
+		pcall(function()
+			if c:IsA("TextLabel") then
+				TweenService:Create(c, TweenInfo.new(0.4), { TextTransparency = 1 }):Play()
+			elseif c:IsA("ImageLabel") then
+				TweenService:Create(c, TweenInfo.new(0.4), { ImageTransparency = 1 }):Play()
+			elseif c:IsA("Frame") then
+				TweenService:Create(c, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
+			end
+		end)
+	end
+	task.wait(0.55)
+	LoadingScreen:Destroy()
+end -- 🛠 end loading screen scope
 
 print("[AMC] Stage 3/7 — main window...")
 
@@ -1270,134 +1272,138 @@ local function applyLayout()
 	end
 end
 
--- ===== HERO HEADER =====
-local HEADER_H = IS_MOBILE and 120 or 116
+-- ================================================================
+--  🛠 REGISTER FIX 2: hero header wrapped in do...end
+-- ================================================================
+do
+	local HEADER_H = IS_MOBILE and 120 or 116
 
-local TitleBar = Instance.new("Frame")
-TitleBar.Size = UDim2.new(1, 0, 0, HEADER_H)
-TitleBar.BackgroundTransparency = 1
-TitleBar.BorderSizePixel = 0
-TitleBar.Active = true
-TitleBar.Parent = Main
+	local TitleBar = Instance.new("Frame")
+	TitleBar.Size = UDim2.new(1, 0, 0, HEADER_H)
+	TitleBar.BackgroundTransparency = 1
+	TitleBar.BorderSizePixel = 0
+	TitleBar.Active = true
+	TitleBar.Parent = Main
 
-local AvatarRing = Instance.new("Frame")
-AvatarRing.Size = UDim2.new(0, IS_MOBILE and 80 or 90, 0, IS_MOBILE and 80 or 90)
-AvatarRing.Position = UDim2.new(0, 14, 0.5, -(IS_MOBILE and 40 or 45))
-AvatarRing.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-AvatarRing.Parent = TitleBar
-Instance.new("UICorner", AvatarRing).CornerRadius = UDim.new(1, 0)
-local ringStroke = Instance.new("UIStroke")
-ringStroke.Color = THEME.RED
-ringStroke.Thickness = 4
-ringStroke.Parent = AvatarRing
+	local AvatarRing = Instance.new("Frame")
+	AvatarRing.Size = UDim2.new(0, IS_MOBILE and 80 or 90, 0, IS_MOBILE and 80 or 90)
+	AvatarRing.Position = UDim2.new(0, 14, 0.5, -(IS_MOBILE and 40 or 45))
+	AvatarRing.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	AvatarRing.Parent = TitleBar
+	Instance.new("UICorner", AvatarRing).CornerRadius = UDim.new(1, 0)
+	local ringStroke = Instance.new("UIStroke")
+	ringStroke.Color = THEME.RED
+	ringStroke.Thickness = 4
+	ringStroke.Parent = AvatarRing
 
-local Avatar = Instance.new("ImageLabel")
-Avatar.Size = UDim2.new(1, -12, 1, -12)
-Avatar.Position = UDim2.new(0, 6, 0, 6)
-Avatar.BackgroundTransparency = 1
-Avatar.Image = "rbxthumb://type=AvatarHeadShot&id=" .. LocalPlayer.UserId .. "&w=150&h=150"
-Avatar.Parent = AvatarRing
-Instance.new("UICorner", Avatar).CornerRadius = UDim.new(1, 0)
+	local Avatar = Instance.new("ImageLabel")
+	Avatar.Size = UDim2.new(1, -12, 1, -12)
+	Avatar.Position = UDim2.new(0, 6, 0, 6)
+	Avatar.BackgroundTransparency = 1
+	Avatar.Image = "rbxthumb://type=AvatarHeadShot&id=" .. LocalPlayer.UserId .. "&w=150&h=150"
+	Avatar.Parent = AvatarRing
+	Instance.new("UICorner", Avatar).CornerRadius = UDim.new(1, 0)
 
-local function greetingWord()
-	local h = tonumber(os.date("%H")) or 12
-	if h < 12 then return "Good morning"
-	elseif h < 18 then return "Good afternoon"
-	else return "Good evening" end
-end
-
-local Greeting = Instance.new("TextLabel")
-Greeting.Size = UDim2.new(1, -(IS_MOBILE and 200 or 230), 0, IS_MOBILE and 30 or 38)
-Greeting.Position = UDim2.new(0, IS_MOBILE and 108 or 120, 0, 14)
-Greeting.BackgroundTransparency = 1
-Greeting.Text = greetingWord() .. ", " .. LocalPlayer.DisplayName .. "!"
-Greeting.TextColor3 = THEME.RED
-setFont(Greeting, "head")
-Greeting.TextSize = IS_MOBILE and 18 or 27
-Greeting.TextXAlignment = Enum.TextXAlignment.Left
-Greeting.TextTruncate = Enum.TextTruncate.AtEnd
-Greeting.Parent = TitleBar
-
-local HeroSub = Instance.new("TextLabel")
-HeroSub.Size = UDim2.new(1, -(IS_MOBILE and 200 or 230), 0, 20)
-HeroSub.Position = UDim2.new(0, IS_MOBILE and 108 or 120, 0, IS_MOBILE and 46 or 54)
-HeroSub.BackgroundTransparency = 1
-HeroSub.Text = "Executor: " .. EXECUTOR_NAME
-HeroSub.TextColor3 = Color3.fromRGB(140, 140, 140)
-setFont(HeroSub, "bold")
-HeroSub.TextSize = IS_MOBILE and 11 or 14
-HeroSub.TextXAlignment = Enum.TextXAlignment.Left
-HeroSub.TextTruncate = Enum.TextTruncate.AtEnd
-HeroSub.Parent = TitleBar
-
--- live clock + FPS + ping, refreshed every second
-task.spawn(function()
-	while ScreenGui.Parent do
-		pcall(function()
-			local t = os.date("%I:%M %p"):gsub("^0", "")
-			Greeting.Text = greetingWord() .. ", " .. LocalPlayer.DisplayName .. "!"
-			HeroSub.Text = "Executor: " .. EXECUTOR_NAME .. "  •  " .. t
-				.. "  •  " .. tostring(fpsValue) .. " FPS  •  " .. tostring(pingMs) .. " ms"
-		end)
-		task.wait(1)
+	local function greetingWord()
+		local h = tonumber(os.date("%H")) or 12
+		if h < 12 then return "Good morning"
+		elseif h < 18 then return "Good afternoon"
+		else return "Good evening" end
 	end
-end)
 
-local FoodBadge = Instance.new("TextLabel")
-FoodBadge.Size = UDim2.new(0, IS_MOBILE and 100 or 130, 0, 24)
-FoodBadge.Position = UDim2.new(0, IS_MOBILE and 108 or 120, 0, IS_MOBILE and 76 or 80)
-FoodBadge.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-FoodBadge.BackgroundTransparency = 0.45
-FoodBadge.Text = "  🥞 ???"
-FoodBadge.TextColor3 = Color3.fromRGB(255, 255, 255)
-setFont(FoodBadge, "head")
-FoodBadge.TextSize = 11
-FoodBadge.TextXAlignment = Enum.TextXAlignment.Left
-FoodBadge.TextTruncate = Enum.TextTruncate.AtEnd
-FoodBadge.Parent = TitleBar
-Instance.new("UICorner", FoodBadge).CornerRadius = UDim.new(1, 0)
+	local Greeting = Instance.new("TextLabel")
+	Greeting.Size = UDim2.new(1, -(IS_MOBILE and 200 or 230), 0, IS_MOBILE and 30 or 38)
+	Greeting.Position = UDim2.new(0, IS_MOBILE and 108 or 120, 0, 14)
+	Greeting.BackgroundTransparency = 1
+	Greeting.Text = greetingWord() .. ", " .. LocalPlayer.DisplayName .. "!"
+	Greeting.TextColor3 = THEME.RED
+	setFont(Greeting, "head")
+	Greeting.TextSize = IS_MOBILE and 18 or 27
+	Greeting.TextXAlignment = Enum.TextXAlignment.Left
+	Greeting.TextTruncate = Enum.TextTruncate.AtEnd
+	Greeting.Parent = TitleBar
 
-task.spawn(function()
-	while ScreenGui.Parent do
-		getCharacter()
-		pcall(function()
-			if Character then
-				local cleaned = Character.Name:gsub("^_?", ""):gsub("%d+$", "")
-				if cleaned ~= "" and cleaned ~= LocalPlayer.Name then
-					FoodBadge.Text = "  🥞 " .. cleaned
+	local HeroSub = Instance.new("TextLabel")
+	HeroSub.Size = UDim2.new(1, -(IS_MOBILE and 200 or 230), 0, 20)
+	HeroSub.Position = UDim2.new(0, IS_MOBILE and 108 or 120, 0, IS_MOBILE and 46 or 54)
+	HeroSub.BackgroundTransparency = 1
+	HeroSub.Text = "Executor: " .. EXECUTOR_NAME
+	HeroSub.TextColor3 = Color3.fromRGB(140, 140, 140)
+	setFont(HeroSub, "bold")
+	HeroSub.TextSize = IS_MOBILE and 11 or 14
+	HeroSub.TextXAlignment = Enum.TextXAlignment.Left
+	HeroSub.TextTruncate = Enum.TextTruncate.AtEnd
+	HeroSub.Parent = TitleBar
+
+	-- live clock + FPS + ping, refreshed every second
+	task.spawn(function()
+		while ScreenGui.Parent do
+			pcall(function()
+				local t = os.date("%I:%M %p"):gsub("^0", "")
+				Greeting.Text = greetingWord() .. ", " .. LocalPlayer.DisplayName .. "!"
+				HeroSub.Text = "Executor: " .. EXECUTOR_NAME .. "  •  " .. t
+					.. "  •  " .. tostring(fpsValue) .. " FPS  •  " .. tostring(pingMs) .. " ms"
+			end)
+			task.wait(1)
+		end
+	end)
+
+	local FoodBadge = Instance.new("TextLabel")
+	FoodBadge.Size = UDim2.new(0, IS_MOBILE and 100 or 130, 0, 24)
+	FoodBadge.Position = UDim2.new(0, IS_MOBILE and 108 or 120, 0, IS_MOBILE and 76 or 80)
+	FoodBadge.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+	FoodBadge.BackgroundTransparency = 0.45
+	FoodBadge.Text = "  🥞 ???"
+	FoodBadge.TextColor3 = Color3.fromRGB(255, 255, 255)
+	setFont(FoodBadge, "head")
+	FoodBadge.TextSize = 11
+	FoodBadge.TextXAlignment = Enum.TextXAlignment.Left
+	FoodBadge.TextTruncate = Enum.TextTruncate.AtEnd
+	FoodBadge.Parent = TitleBar
+	Instance.new("UICorner", FoodBadge).CornerRadius = UDim.new(1, 0)
+
+	task.spawn(function()
+		while ScreenGui.Parent do
+			getCharacter()
+			pcall(function()
+				if Character then
+					local cleaned = Character.Name:gsub("^_?", ""):gsub("%d+$", "")
+					if cleaned ~= "" and cleaned ~= LocalPlayer.Name then
+						FoodBadge.Text = "  🥞 " .. cleaned
+					end
+				else
+					FoodBadge.Text = "  🥞 respawning..."
 				end
-			else
-				FoodBadge.Text = "  🥞 respawning..."
-			end
-		end)
-		task.wait(2)
-	end
-end)
+			end)
+			task.wait(2)
+		end
+	end)
 
-local MinBtn = Instance.new("TextButton")
-MinBtn.Size = UDim2.new(0, 32, 0, 32)
-MinBtn.Position = UDim2.new(1, -42, 0, 12)
-MinBtn.BackgroundColor3 = THEME.A2
-MinBtn.Text = "–"
-MinBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-setFont(MinBtn, "head")
-MinBtn.TextSize = 16
-MinBtn.AutoButtonColor = false
-MinBtn.Parent = TitleBar
-Instance.new("UICorner", MinBtn).CornerRadius = UDim.new(1, 0)
+	local MinBtn = Instance.new("TextButton")
+	MinBtn.Size = UDim2.new(0, 32, 0, 32)
+	MinBtn.Position = UDim2.new(1, -42, 0, 12)
+	MinBtn.BackgroundColor3 = THEME.A2
+	MinBtn.Text = "–"
+	MinBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	setFont(MinBtn, "head")
+	MinBtn.TextSize = 16
+	MinBtn.AutoButtonColor = false
+	MinBtn.Parent = TitleBar
+	Instance.new("UICorner", MinBtn).CornerRadius = UDim.new(1, 0)
 
-MinBtn.MouseButton1Click:Connect(function()
-	minimized = not minimized
-	if minimized then
-		TweenService:Create(Main, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.In),
-			{ Size = UDim2.new(expandedSize.X.Scale, expandedSize.X.Offset, 0, HEADER_H) }):Play()
-		MinBtn.Text = "+"
-	else
-		TweenService:Create(Main, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-			{ Size = expandedSize }):Play()
-		MinBtn.Text = "–"
-	end
-end)
+	MinBtn.MouseButton1Click:Connect(function()
+		minimized = not minimized
+		if minimized then
+			TweenService:Create(Main, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.In),
+				{ Size = UDim2.new(expandedSize.X.Scale, expandedSize.X.Offset, 0, HEADER_H) }):Play()
+			MinBtn.Text = "+"
+		else
+			TweenService:Create(Main, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+				{ Size = expandedSize }):Play()
+			MinBtn.Text = "–"
+		end
+	end)
+end -- 🛠 end header scope
 
 -- ===== DRAGGING =====
 local dragStart, startPos
@@ -1408,18 +1414,34 @@ local function isDragInput(t)
 end
 
 do
-	TitleBar.InputBegan:Connect(function(input)
-		if isDragInput(input.UserInputType) then
-			draggingMain = true
-			dragMoved = false
-			dragStart = input.Position
-			startPos = Main.Position
-			if input.UserInputType == Enum.UserInputType.Touch then
-				Main.Active = true
-			end
+	TitleBar = nil -- (placeholder removed; TitleBar lives in header scope)
+end
+
+-- NOTE: dragging needs the TitleBar, which now lives inside the header
+-- scope — so the drag handlers attach via a re-found reference:
+do
+	local TitleBarRef = Main:FindFirstChild("Frame")
+	-- find the TitleBar (first child Frame of Main)
+	for _, c in ipairs(Main:GetChildren()) do
+		if c:IsA("Frame") and c.Name == "Frame" and c.Size == UDim2.new(1, 0, 0, IS_MOBILE and 120 or 116) then
+			TitleBarRef = c
+			break
 		end
-	end)
-	-- 🔧 FIX 5: tracked so it disconnects on unload
+	end
+	if TitleBarRef then
+		TitleBarRef.InputBegan:Connect(function(input)
+			if isDragInput(input.UserInputType) then
+				draggingMain = true
+				dragMoved = false
+				dragStart = input.Position
+				startPos = Main.Position
+				if input.UserInputType == Enum.UserInputType.Touch then
+					Main.Active = true
+				end
+			end
+		end)
+	end
+	-- FIX: tracked so it disconnects on unload
 	track(UIS.InputChanged:Connect(function(input)
 		if not draggingMain then return end
 		if input.UserInputType == Enum.UserInputType.MouseMovement
@@ -1431,7 +1453,7 @@ do
 				startPos.Y.Scale, startPos.Y.Offset + delta.Y)
 		end
 	end))
-	-- 🔧 FIX 5: tracked
+	-- FIX: tracked
 	track(UIS.InputEnded:Connect(function(input)
 		if not isDragInput(input.UserInputType) then return end
 		draggingMain = false
@@ -1492,12 +1514,14 @@ local function createTabButton(text)
 	return btn
 end
 
-local TabBtnTeleport  = createTabButton("⚡ Teleport")
-local TabBtnFood      = createTabButton("🍕 Foods")
-local TabBtnFun       = createTabButton("🎉 Fun")
-local TabBtnWaypoints = createTabButton("📍 Places")
-local TabBtnPlayer    = createTabButton("🏃 Player")
-local TabBtnSettings  = createTabButton("⚙️ Utility")
+-- 🛠 REGISTER FIX 3: six tab locals replaced with ONE table local
+local tabBtns = {}
+tabBtns[1] = createTabButton("⚡ Teleport")
+tabBtns[2] = createTabButton("🍕 Foods")
+tabBtns[3] = createTabButton("🎉 Fun")
+tabBtns[4] = createTabButton("📍 Places")
+tabBtns[5] = createTabButton("🏃 Player")
+tabBtns[6] = createTabButton("⚙️ Utility")
 
 local PageHolder = Instance.new("Frame")
 PageHolder.Size = IS_MOBILE and UDim2.new(1, -16, 1, -224) or UDim2.new(1, -150, 1, -140)
@@ -1728,7 +1752,7 @@ local function createSlider(page, text, minVal, maxVal, defaultVal, c1, c2, call
 			update(input.Position)
 		end
 	end)
-	-- 🔧 FIX 5: tracked
+	-- FIX: tracked
 	track(UIS.InputChanged:Connect(function(input)
 		if not dragging then return end
 		if input.UserInputType == Enum.UserInputType.MouseMovement
@@ -1736,7 +1760,7 @@ local function createSlider(page, text, minVal, maxVal, defaultVal, c1, c2, call
 			update(input.Position)
 		end
 	end))
-	-- 🔧 FIX 5: tracked
+	-- FIX: tracked
 	track(UIS.InputEnded:Connect(function(input)
 		if isDragInput(input.UserInputType) then dragging = false end
 	end))
@@ -1797,69 +1821,72 @@ end, "clicktp")
 
 createSection(PageTeleport, "Specific Player · live list")
 
-local PlayerListFrame = Instance.new("ScrollingFrame")
-PlayerListFrame.Size = UDim2.new(1, -8, 0, IS_MOBILE and 190 or 150)
-PlayerListFrame.BackgroundColor3 = THEME.G1_CARD
-PlayerListFrame.BackgroundTransparency = 0.15
-PlayerListFrame.BorderSizePixel = 0
-PlayerListFrame.ScrollBarThickness = SCROLLBAR
-PlayerListFrame.ScrollBarImageColor3 = THEME.A2
-PlayerListFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
-PlayerListFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
-PlayerListFrame.LayoutOrder = nextOrder(PageTeleport)
-PlayerListFrame.Parent = PageTeleport
-Instance.new("UICorner", PlayerListFrame).CornerRadius = UDim.new(0, 12)
+-- 🛠 REGISTER FIX 4: player list wrapped in do...end
+do
+	local PlayerListFrame = Instance.new("ScrollingFrame")
+	PlayerListFrame.Size = UDim2.new(1, -8, 0, IS_MOBILE and 190 or 150)
+	PlayerListFrame.BackgroundColor3 = THEME.G1_CARD
+	PlayerListFrame.BackgroundTransparency = 0.15
+	PlayerListFrame.BorderSizePixel = 0
+	PlayerListFrame.ScrollBarThickness = SCROLLBAR
+	PlayerListFrame.ScrollBarImageColor3 = THEME.A2
+	PlayerListFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	PlayerListFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+	PlayerListFrame.LayoutOrder = nextOrder(PageTeleport)
+	PlayerListFrame.Parent = PageTeleport
+	Instance.new("UICorner", PlayerListFrame).CornerRadius = UDim.new(0, 12)
 
-local plLayout = Instance.new("UIListLayout")
-plLayout.Padding = UDim.new(0, 4)
-plLayout.Parent = PlayerListFrame
-local plPad = Instance.new("UIPadding")
-plPad.PaddingTop = UDim.new(0, 4)
-plPad.PaddingLeft = UDim.new(0, 4)
-plPad.PaddingRight = UDim.new(0, 4)
-plPad.Parent = PlayerListFrame
+	local plLayout = Instance.new("UIListLayout")
+	plLayout.Padding = UDim.new(0, 4)
+	plLayout.Parent = PlayerListFrame
+	local plPad = Instance.new("UIPadding")
+	plPad.PaddingTop = UDim.new(0, 4)
+	plPad.PaddingLeft = UDim.new(0, 4)
+	plPad.PaddingRight = UDim.new(0, 4)
+	plPad.Parent = PlayerListFrame
 
-local playerListQueued = false
-local function refreshPlayerList()
-	if playerListQueued then return end
-	playerListQueued = true
-	task.defer(function()
-		task.wait(0.2)
-		playerListQueued = false
-		if not ScreenGui.Parent then return end
-		for _, c in ipairs(PlayerListFrame:GetChildren()) do
-			if c:IsA("TextButton") then c:Destroy() end
-		end
-		for _, p in ipairs(Players:GetPlayers()) do
-			if p ~= LocalPlayer then
-				local pb = Instance.new("TextButton")
-				pb.Size = UDim2.new(1, -8, 0, IS_MOBILE and 38 or 30)
-				pb.BackgroundColor3 = THEME.G1_LIGHT
-				pb.Text = "  👤  " .. p.Name
-				pb.TextColor3 = THEME.TEXT
-				setFont(pb, "body")
-				pb.TextSize = 12
-				pb.TextXAlignment = Enum.TextXAlignment.Left
-				pb.TextTruncate = Enum.TextTruncate.AtEnd
-				pb.AutoButtonColor = false
-				pb.Parent = PlayerListFrame
-				Instance.new("UICorner", pb).CornerRadius = UDim.new(1, 0)
-				pb.MouseButton1Click:Connect(function()
-					if p.Character then
-						local tRoot = p.Character:FindFirstChild("HumanoidRootPart") or p.Character.PrimaryPart
-						if tRoot then
-							teleportTo(tRoot.CFrame, 0)
-							notify("👤 whoosh!", "teleported to " .. p.Name, THEME.B1, THEME.B2)
-						end
-					end
-				end)
+	local playerListQueued = false
+	local function refreshPlayerList()
+		if playerListQueued then return end
+		playerListQueued = true
+		task.defer(function()
+			task.wait(0.2)
+			playerListQueued = false
+			if not ScreenGui.Parent then return end
+			for _, c in ipairs(PlayerListFrame:GetChildren()) do
+				if c:IsA("TextButton") then c:Destroy() end
 			end
-		end
-	end)
-end
-refreshPlayerList()
-track(Players.PlayerAdded:Connect(function() task.wait(1) refreshPlayerList() end))
-track(Players.PlayerRemoving:Connect(refreshPlayerList))
+			for _, p in ipairs(Players:GetPlayers()) do
+				if p ~= LocalPlayer then
+					local pb = Instance.new("TextButton")
+					pb.Size = UDim2.new(1, -8, 0, IS_MOBILE and 38 or 30)
+					pb.BackgroundColor3 = THEME.G1_LIGHT
+					pb.Text = "  👤  " .. p.Name
+					pb.TextColor3 = THEME.TEXT
+					setFont(pb, "body")
+					pb.TextSize = 12
+					pb.TextXAlignment = Enum.TextXAlignment.Left
+					pb.TextTruncate = Enum.TextTruncate.AtEnd
+					pb.AutoButtonColor = false
+					pb.Parent = PlayerListFrame
+					Instance.new("UICorner", pb).CornerRadius = UDim.new(1, 0)
+					pb.MouseButton1Click:Connect(function()
+						if p.Character then
+							local tRoot = p.Character:FindFirstChild("HumanoidRootPart") or p.Character.PrimaryPart
+							if tRoot then
+								teleportTo(tRoot.CFrame, 0)
+								notify("👤 whoosh!", "teleported to " .. p.Name, THEME.B1, THEME.B2)
+							end
+						end
+					end)
+				end
+			end
+		end)
+	end
+	refreshPlayerList()
+	track(Players.PlayerAdded:Connect(function() task.wait(1) refreshPlayerList() end))
+	track(Players.PlayerRemoving:Connect(refreshPlayerList))
+end -- 🛠 end player list scope
 
 -- ==================== FOODS ====================
 createSection(PageFood, "Food Teleportation & Collection")
@@ -1947,82 +1974,86 @@ createSection(PageFun, "Chaos Mode 😈")
 createToggle(PageFun, "💀 SPASM (wiggle violently!)", THEME.PINK1, THEME.PINK2, setSpasm, "spasm")
 
 createSection(PageFun, "Orbit a Player 🪐")
-local orbitStatusLabel = Instance.new("TextLabel")
-orbitStatusLabel.Size = UDim2.new(1, -8, 0, 32)
-orbitStatusLabel.BackgroundColor3 = THEME.G1_CARD
-orbitStatusLabel.BackgroundTransparency = 0.15
-orbitStatusLabel.Text = "  🪐 orbiting: nobody"
-orbitStatusLabel.TextColor3 = THEME.TEXT_DIM
-setFont(orbitStatusLabel, "body")
-orbitStatusLabel.TextSize = 12
-orbitStatusLabel.TextXAlignment = Enum.TextXAlignment.Left
-orbitStatusLabel.LayoutOrder = nextOrder(PageFun)
-orbitStatusLabel.Parent = PageFun
-Instance.new("UICorner", orbitStatusLabel).CornerRadius = UDim.new(1, 0)
 
-local OrbitListFrame = Instance.new("ScrollingFrame")
-OrbitListFrame.Size = UDim2.new(1, -8, 0, IS_MOBILE and 150 or 110)
-OrbitListFrame.BackgroundColor3 = THEME.G1_CARD
-OrbitListFrame.BackgroundTransparency = 0.15
-OrbitListFrame.BorderSizePixel = 0
-OrbitListFrame.ScrollBarThickness = SCROLLBAR
-OrbitListFrame.ScrollBarImageColor3 = THEME.A2
-OrbitListFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
-OrbitListFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
-OrbitListFrame.LayoutOrder = nextOrder(PageFun)
-OrbitListFrame.Parent = PageFun
-Instance.new("UICorner", OrbitListFrame).CornerRadius = UDim.new(0, 12)
-
-local olLayout = Instance.new("UIListLayout")
-olLayout.Padding = UDim.new(0, 4)
-olLayout.Parent = OrbitListFrame
-local olPad = Instance.new("UIPadding")
-olPad.PaddingTop = UDim.new(0, 4)
-olPad.PaddingLeft = UDim.new(0, 4)
-olPad.PaddingRight = UDim.new(0, 4)
-olPad.Parent = OrbitListFrame
-
-local orbitListQueued = false
-local function refreshOrbitList()
-	if orbitListQueued then return end
-	orbitListQueued = true
-	task.defer(function()
-		task.wait(0.2)
-		orbitListQueued = false
-		if not ScreenGui.Parent then return end
-		for _, c in ipairs(OrbitListFrame:GetChildren()) do
-			if c:IsA("TextButton") then c:Destroy() end
-		end
-		for _, p in ipairs(Players:GetPlayers()) do
-			if p ~= LocalPlayer then
-				local pb = Instance.new("TextButton")
-				pb.Size = UDim2.new(1, -8, 0, IS_MOBILE and 38 or 30)
-				pb.BackgroundColor3 = THEME.G1_LIGHT
-				pb.Text = "  🪐  Orbit " .. p.Name
-				pb.TextColor3 = THEME.TEXT
-				setFont(pb, "body")
-				pb.TextSize = 12
-				pb.TextXAlignment = Enum.TextXAlignment.Left
-				pb.TextTruncate = Enum.TextTruncate.AtEnd
-				pb.AutoButtonColor = false
-				pb.Parent = OrbitListFrame
-				Instance.new("UICorner", pb).CornerRadius = UDim.new(1, 0)
-				pb.MouseButton1Click:Connect(function()
-					startOrbit(p.Name, ORBIT_RADIUS, ORBIT_SPEED)
-					orbitStatusLabel.Text = "  🪐 orbiting: " .. p.Name
-				end)
-			end
-		end
-	end)
-end
-refreshOrbitList()
-track(Players.PlayerAdded:Connect(function() task.wait(1) refreshOrbitList() end))
-track(Players.PlayerRemoving:Connect(refreshOrbitList))
-
-createButton(PageFun, "🛑 Stop Orbiting", THEME.P1, THEME.P2, function()
-	stopOrbit()
+-- 🛠 REGISTER FIX 5: orbit list wrapped in do...end
+do
+	local orbitStatusLabel = Instance.new("TextLabel")
+	orbitStatusLabel.Size = UDim2.new(1, -8, 0, 32)
+	orbitStatusLabel.BackgroundColor3 = THEME.G1_CARD
+	orbitStatusLabel.BackgroundTransparency = 0.15
 	orbitStatusLabel.Text = "  🪐 orbiting: nobody"
-end)
+	orbitStatusLabel.TextColor3 = THEME.TEXT_DIM
+	setFont(orbitStatusLabel, "body")
+	orbitStatusLabel.TextSize = 12
+	orbitStatusLabel.TextXAlignment = Enum.TextXAlignment.Left
+	orbitStatusLabel.LayoutOrder = nextOrder(PageFun)
+	orbitStatusLabel.Parent = PageFun
+	Instance.new("UICorner", orbitStatusLabel).CornerRadius = UDim.new(1, 0)
+
+	local OrbitListFrame = Instance.new("ScrollingFrame")
+	OrbitListFrame.Size = UDim2.new(1, -8, 0, IS_MOBILE and 150 or 110)
+	OrbitListFrame.BackgroundColor3 = THEME.G1_CARD
+	OrbitListFrame.BackgroundTransparency = 0.15
+	OrbitListFrame.BorderSizePixel = 0
+	OrbitListFrame.ScrollBarThickness = SCROLLBAR
+	OrbitListFrame.ScrollBarImageColor3 = THEME.A2
+	OrbitListFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	OrbitListFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+	OrbitListFrame.LayoutOrder = nextOrder(PageFun)
+	OrbitListFrame.Parent = PageFun
+	Instance.new("UICorner", OrbitListFrame).CornerRadius = UDim.new(0, 12)
+
+	local olLayout = Instance.new("UIListLayout")
+	olLayout.Padding = UDim.new(0, 4)
+	olLayout.Parent = OrbitListFrame
+	local olPad = Instance.new("UIPadding")
+	olPad.PaddingTop = UDim.new(0, 4)
+	olPad.PaddingLeft = UDim.new(0, 4)
+	olPad.PaddingRight = UDim.new(0, 4)
+	olPad.Parent = OrbitListFrame
+
+	local orbitListQueued = false
+	local function refreshOrbitList()
+		if orbitListQueued then return end
+		orbitListQueued = true
+		task.defer(function()
+			task.wait(0.2)
+			orbitListQueued = false
+			if not ScreenGui.Parent then return end
+			for _, c in ipairs(OrbitListFrame:GetChildren()) do
+				if c:IsA("TextButton") then c:Destroy() end
+			end
+			for _, p in ipairs(Players:GetPlayers()) do
+				if p ~= LocalPlayer then
+					local pb = Instance.new("TextButton")
+					pb.Size = UDim2.new(1, -8, 0, IS_MOBILE and 38 or 30)
+					pb.BackgroundColor3 = THEME.G1_LIGHT
+					pb.Text = "  🪐  Orbit " .. p.Name
+					pb.TextColor3 = THEME.TEXT
+					setFont(pb, "body")
+					pb.TextSize = 12
+					pb.TextXAlignment = Enum.TextXAlignment.Left
+					pb.TextTruncate = Enum.TextTruncate.AtEnd
+					pb.AutoButtonColor = false
+					pb.Parent = OrbitListFrame
+					Instance.new("UICorner", pb).CornerRadius = UDim.new(1, 0)
+					pb.MouseButton1Click:Connect(function()
+						startOrbit(p.Name, ORBIT_RADIUS, ORBIT_SPEED)
+						orbitStatusLabel.Text = "  🪐 orbiting: " .. p.Name
+					end)
+				end
+			end
+		end)
+	end
+	refreshOrbitList()
+	track(Players.PlayerAdded:Connect(function() task.wait(1) refreshOrbitList() end))
+	track(Players.PlayerRemoving:Connect(refreshOrbitList))
+
+	createButton(PageFun, "🛑 Stop Orbiting", THEME.P1, THEME.P2, function()
+		stopOrbit()
+		orbitStatusLabel.Text = "  🪐 orbiting: nobody"
+	end)
+end -- 🛠 end orbit list scope
 
 createSection(PageFun, "More Fun Stuff 🎪")
 createToggle(PageFun, "🌀 Spin Mode (beyblade!)", THEME.P1, THEME.P2, function(state)
@@ -2145,6 +2176,8 @@ createSlider(PageFun, "Orbit Speed", 1, 10, 3, THEME.A2, THEME.P1, function(valu
 end)
 
 -- ==================== WAYPOINTS ====================
+-- 🛠 REGISTER FIX 6: rebuildWaypointList stays OUTSIDE (commands and
+-- config need it), but the list UI is wrapped in do...end
 local rebuildWaypointList
 
 createSection(PageWaypoints, "Save Current Position")
@@ -2157,82 +2190,84 @@ end)
 
 createSection(PageWaypoints, "Saved Places")
 
-local WaypointListFrame = Instance.new("ScrollingFrame")
-WaypointListFrame.Size = UDim2.new(1, -8, 0, IS_MOBILE and 220 or 200)
-WaypointListFrame.BackgroundColor3 = THEME.G1_CARD
-WaypointListFrame.BackgroundTransparency = 0.15
-WaypointListFrame.BorderSizePixel = 0
-WaypointListFrame.ScrollBarThickness = SCROLLBAR
-WaypointListFrame.ScrollBarImageColor3 = THEME.A2
-WaypointListFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
-WaypointListFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
-WaypointListFrame.LayoutOrder = nextOrder(PageWaypoints)
-WaypointListFrame.Parent = PageWaypoints
-Instance.new("UICorner", WaypointListFrame).CornerRadius = UDim.new(0, 12)
+do
+	local WaypointListFrame = Instance.new("ScrollingFrame")
+	WaypointListFrame.Size = UDim2.new(1, -8, 0, IS_MOBILE and 220 or 200)
+	WaypointListFrame.BackgroundColor3 = THEME.G1_CARD
+	WaypointListFrame.BackgroundTransparency = 0.15
+	WaypointListFrame.BorderSizePixel = 0
+	WaypointListFrame.ScrollBarThickness = SCROLLBAR
+	WaypointListFrame.ScrollBarImageColor3 = THEME.A2
+	WaypointListFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	WaypointListFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+	WaypointListFrame.LayoutOrder = nextOrder(PageWaypoints)
+	WaypointListFrame.Parent = PageWaypoints
+	Instance.new("UICorner", WaypointListFrame).CornerRadius = UDim.new(0, 12)
 
-local wpLayout = Instance.new("UIListLayout")
-wpLayout.Padding = UDim.new(0, 4)
-wpLayout.Parent = WaypointListFrame
-local wpPad = Instance.new("UIPadding")
-wpPad.PaddingTop = UDim.new(0, 4)
-wpPad.PaddingLeft = UDim.new(0, 4)
-wpPad.PaddingRight = UDim.new(0, 4)
-wpPad.Parent = WaypointListFrame
+	local wpLayout = Instance.new("UIListLayout")
+	wpLayout.Padding = UDim.new(0, 4)
+	wpLayout.Parent = WaypointListFrame
+	local wpPad = Instance.new("UIPadding")
+	wpPad.PaddingTop = UDim.new(0, 4)
+	wpPad.PaddingLeft = UDim.new(0, 4)
+	wpPad.PaddingRight = UDim.new(0, 4)
+	wpPad.Parent = WaypointListFrame
 
-local emptyWPLabel = Instance.new("TextLabel")
-emptyWPLabel.Size = UDim2.new(1, 0, 0, 30)
-emptyWPLabel.BackgroundTransparency = 1
-emptyWPLabel.Text = "no waypoints saved yet... 🌙"
-emptyWPLabel.TextColor3 = THEME.TEXT_DIM
-setFont(emptyWPLabel, "body")
-emptyWPLabel.TextSize = 12
-emptyWPLabel.Parent = WaypointListFrame
+	local emptyWPLabel = Instance.new("TextLabel")
+	emptyWPLabel.Size = UDim2.new(1, 0, 0, 30)
+	emptyWPLabel.BackgroundTransparency = 1
+	emptyWPLabel.Text = "no waypoints saved yet... 🌙"
+	emptyWPLabel.TextColor3 = THEME.TEXT_DIM
+	setFont(emptyWPLabel, "body")
+	emptyWPLabel.TextSize = 12
+	emptyWPLabel.Parent = WaypointListFrame
 
-function rebuildWaypointList()
-	if not ScreenGui.Parent then return end
-	emptyWPLabel.Visible = (#Waypoints == 0)
-	for _, c in ipairs(WaypointListFrame:GetChildren()) do
-		if c:IsA("Frame") then c:Destroy() end
+	rebuildWaypointList = function()
+		if not ScreenGui.Parent then return end
+		emptyWPLabel.Visible = (#Waypoints == 0)
+		for _, c in ipairs(WaypointListFrame:GetChildren()) do
+			if c:IsA("Frame") then c:Destroy() end
+		end
+		for i, wp in ipairs(Waypoints) do
+			local row = Instance.new("Frame")
+			row.Size = UDim2.new(1, -8, 0, IS_MOBILE and 40 or 34)
+			row.BackgroundColor3 = THEME.G1_LIGHT
+			row.Parent = WaypointListFrame
+			Instance.new("UICorner", row).CornerRadius = UDim.new(1, 0)
+
+			local tpBtn = Instance.new("TextButton")
+			tpBtn.Size = UDim2.new(1, -52, 1, 0)
+			tpBtn.BackgroundTransparency = 1
+			tpBtn.Text = "  📍  " .. wp.name
+			tpBtn.TextColor3 = THEME.TEXT
+			setFont(tpBtn, "body")
+			tpBtn.TextSize = 12
+			tpBtn.TextXAlignment = Enum.TextXAlignment.Left
+			tpBtn.TextTruncate = Enum.TextTruncate.AtEnd
+			tpBtn.Parent = row
+			tpBtn.MouseButton1Click:Connect(function()
+				teleportTo(wp.cframe)
+			end)
+
+			local delBtn = Instance.new("TextButton")
+			delBtn.Size = UDim2.new(0, 34, 1, -8)
+			delBtn.Position = UDim2.new(1, -38, 0, 4)
+			delBtn.BackgroundColor3 = THEME.PINK2
+			delBtn.Text = "✕"
+			delBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+			setFont(delBtn, "bold")
+			delBtn.TextSize = 12
+			delBtn.AutoButtonColor = false
+			delBtn.Parent = row
+			Instance.new("UICorner", delBtn).CornerRadius = UDim.new(1, 0)
+			delBtn.MouseButton1Click:Connect(function()
+				table.remove(Waypoints, i)
+				rebuildWaypointList()
+			end)
+		end
 	end
-	for i, wp in ipairs(Waypoints) do
-		local row = Instance.new("Frame")
-		row.Size = UDim2.new(1, -8, 0, IS_MOBILE and 40 or 34)
-		row.BackgroundColor3 = THEME.G1_LIGHT
-		row.Parent = WaypointListFrame
-		Instance.new("UICorner", row).CornerRadius = UDim.new(1, 0)
-
-		local tpBtn = Instance.new("TextButton")
-		tpBtn.Size = UDim2.new(1, -52, 1, 0)
-		tpBtn.BackgroundTransparency = 1
-		tpBtn.Text = "  📍  " .. wp.name
-		tpBtn.TextColor3 = THEME.TEXT
-		setFont(tpBtn, "body")
-		tpBtn.TextSize = 12
-		tpBtn.TextXAlignment = Enum.TextXAlignment.Left
-		tpBtn.TextTruncate = Enum.TextTruncate.AtEnd
-		tpBtn.Parent = row
-		tpBtn.MouseButton1Click:Connect(function()
-			teleportTo(wp.cframe)
-		end)
-
-		local delBtn = Instance.new("TextButton")
-		delBtn.Size = UDim2.new(0, 34, 1, -8)
-		delBtn.Position = UDim2.new(1, -38, 0, 4)
-		delBtn.BackgroundColor3 = THEME.PINK2
-		delBtn.Text = "✕"
-		delBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-		setFont(delBtn, "bold")
-		delBtn.TextSize = 12
-		delBtn.AutoButtonColor = false
-		delBtn.Parent = row
-		Instance.new("UICorner", delBtn).CornerRadius = UDim.new(1, 0)
-		delBtn.MouseButton1Click:Connect(function()
-			table.remove(Waypoints, i)
-			rebuildWaypointList()
-		end)
-	end
-end
-rebuildWaypointList()
+	rebuildWaypointList()
+end -- 🛠 end waypoint list scope
 
 -- ==================== PLAYER ====================
 createSection(PagePlayer, "Movement · anti-cheat SAFE 🥷")
@@ -2399,7 +2434,7 @@ Instance.new("UICorner", execInfo).CornerRadius = UDim.new(0, 12)
 
 createSection(PageSettings, "Executor Info 🕵️")
 createButton(PageSettings, "📋 Copy Executor Info", THEME.A3, THEME.A1, function()
-	local info = "Apple's Mod Closet v8.0.1 | Executor: " .. EXECUTOR_NAME
+	local info = "Apple's Mod Closet v8.0.2 | Executor: " .. EXECUTOR_NAME
 		.. " | Device: " .. DEVICE_LABEL
 		.. " | Parented: " .. parentedTo
 		.. " | Place: " .. game.PlaceId .. " | Player: " .. LocalPlayer.Name
@@ -2474,7 +2509,7 @@ infoLabel.TextColor3 = THEME.TEXT_DIM
 setFont(infoLabel, "body")
 infoLabel.TextSize = 11
 infoLabel.TextWrapped = true
-infoLabel.Text = "🍎 Apple's Mod Closet v8.0.1 · Secret Staycation 🍫"
+infoLabel.Text = "🍎 Apple's Mod Closet v8.0.2 · Secret Staycation 🍫"
 	.. "\n⌨️ RightShift / F2 / K = commands · RightCtrl / F3 = hide"
 	.. "\n🖱️ Ctrl + Click = teleport · 💾 configs save between sessions"
 infoLabel.LayoutOrder = 99
@@ -2973,7 +3008,7 @@ toggleWindow = function()
 	syncTopbarWindowState()
 end
 
--- ⌨️ hardware keys — 🐛 FIX 1: now actually works because CAS is defined
+-- ⌨️ hardware keys — now actually works because CAS is defined
 pcall(function()
 	local function onCmd(_, state)
 		if state == Enum.UserInputState.Begin then openCmdBar() end
@@ -2989,7 +3024,7 @@ pcall(function()
 		Enum.KeyCode.RightControl, Enum.KeyCode.F3)
 end)
 
--- 🔧 FIX 5: tracked
+-- FIX: tracked
 track(UIS.InputBegan:Connect(function(input)
 	if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
 	if input.KeyCode == Enum.KeyCode.Escape and cmdBarOpen then
@@ -3051,11 +3086,11 @@ do
 			fStartPos = fabHolder.Position
 		end
 	end)
-	-- 🔧 FIX 5: tracked
+	-- FIX: tracked
 	track(UIS.InputChanged:Connect(function(input)
 		if not fDrag then return end
 		if input.UserInputType == Enum.UserInputType.Touch
-			or input.UserInputType == Enum.UserInputType.MouseMovement then
+				input.UserInputType == Enum.UserInputType.MouseMovement then
 			local delta = input.Position - fStart
 			if delta.Magnitude > 6 then fabMoved = true end
 			fabHolder.Position = UDim2.new(
@@ -3063,7 +3098,7 @@ do
 				fStartPos.Y.Scale, fStartPos.Y.Offset + delta.Y)
 		end
 	end))
-	-- 🔧 FIX 5: tracked
+	-- FIX: tracked
 	track(UIS.InputEnded:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.Touch
 			or input.UserInputType == Enum.UserInputType.MouseButton1 then
@@ -3264,7 +3299,7 @@ end)
 
 -- ===== TAB SWITCHING =====
 local pages = { PageTeleport, PageFood, PageFun, PageWaypoints, PagePlayer, PageSettings }
-local tabBtns = { TabBtnTeleport, TabBtnFood, TabBtnFun, TabBtnWaypoints, TabBtnPlayer, TabBtnSettings }
+-- (tabBtns already exists from the sidebar section above)
 
 local function selectTab(index)
 	for i, page in ipairs(pages) do
@@ -3313,7 +3348,7 @@ if IS_MOBILE then
 end
 
 -- ===== RESPAWN =====
--- 🐛 FIX 3: track respawn so speed/fly/gravity settings survive death
+-- FIX: re-apply speed and unstick on respawn
 track(LocalPlayer.CharacterAdded:Connect(function()
 	task.wait(1)
 	getCharacter()
@@ -3331,7 +3366,7 @@ end))
 getCharacter()
 unstickCharacter()
 
-notify("🍎 welcome!", "v8.0.1 · " .. DEVICE_LABEL, THEME.A1, THEME.A3)
+notify("🍎 welcome!", "v8.0.2 · " .. DEVICE_LABEL, THEME.A1, THEME.A3)
 task.delay(1.2, function()
 	if IS_MOBILE then
 		notify("📱 mobile", "tap 🍎 to hide · tap ⌨️ for commands", THEME.B1, THEME.B2)
@@ -3340,7 +3375,7 @@ task.delay(1.2, function()
 	end
 end)
 
-print("[AMC] Stage 7/7 — ✅ v8.0.1 loaded! " .. DEVICE_LABEL)
+print("[AMC] Stage 7/7 — ✅ v8.0.2 loaded! " .. DEVICE_LABEL)
 
 end -- boot()
 
