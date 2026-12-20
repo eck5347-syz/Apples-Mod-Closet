@@ -3523,16 +3523,22 @@ do
 	MsgList.CanvasSize = UDim2.new(0, 0, 0, 0)
 	MsgList.ZIndex = 751
 	MsgList.Parent = Chat
+
+	local ui = {}
+
+	local container = Instance.new ("Frame")
+
+	do	
 	local mlLayout = Instance.new("UIListLayout")
 	mlLayout.Padding = UDim.new(0, 6)
 	mlLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	mlLayout.Parent = MsgList
+	mlLayout.Parent = container
 	local mlPad = Instance.new("UIPadding")
 	mlPad.PaddingTop = UDim.new(0, 4)
 	mlPad.PaddingBottom = UDim.new(0, 4)
 	mlPad.PaddingLeft = UDim.new(0, 2)
 	mlPad.PaddingRight = UDim.new(0, 2)
-	mlPad.Parent = MsgList
+	mlPad.Parent = container
 
 	local function addBubble(text, fromApple)
 		local row = Instance.new("Frame")
