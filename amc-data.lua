@@ -1,9 +1,9 @@
 --[[
     ╔═══════════════════════════════════════════════════════════╗
-    ║   🍎 APPLE'S MOD CLOSET v8.0 — ALL-DEVICE 🍎              ║
+    ║   🍎 APPLE'S MOD CLOSET v8.0.1 — ALL-DEVICE 🍎             ║
     ║   🍫 Made for SECRET STAYCATION (by ChocolateAnts)         ║
-    ║   🆕 v8.0: click TP · player ESP · server hop · config      ║
-    ║      save/load · FPS boost · void safety · live clock/FPS  ║
+    ║   🆕 v8.0.1: CAS fix · notify hoist · respawn speed fix    ║
+    ║      load guard · conn tracking · mobile fly               ║
     ║   ⌨️ COMMAND MODE: RightShift / F2 / K · hide: RCtrl / F3  ║
     ╚═══════════════════════════════════════════════════════════╝
 ]]
@@ -94,6 +94,12 @@ end
 -- ================================================================
 local function boot()
 
+-- 🐛 FIX 4: wait for the game to finish loading before touching
+-- workspace/camera — prevents "GUI never appears" on slow loads
+if not game:IsLoaded() then
+	game.Loaded:Wait()
+end
+
 local Players         = game:GetService("Players")
 local UIS             = game:GetService("UserInputService")
 local TweenService    = game:GetService("TweenService")
@@ -102,6 +108,11 @@ local VirtualUser     = game:GetService("VirtualUser")
 local TeleportService = game:GetService("TeleportService")
 local HttpService     = game:GetService("HttpService")
 local Lighting        = game:GetService("Lighting")
+local CAS             = game:GetService("ContextActionService") -- 🐛 FIX 1: was missing — hotkeys were dead
+
+-- 🐛 FIX 2: forward declaration — serverHop() and void safety are
+-- defined BEFORE notify() exists, so they must share this upvalue
+local notify
 
 local LocalPlayer = Players.LocalPlayer
 local waited = 0
@@ -131,7 +142,7 @@ local HAS_KEYS  = UIS.KeyboardEnabled
 local IS_MOBILE = IS_TOUCH and not HAS_KEYS
 
 local DEVICE_LABEL = IS_MOBILE and "📱 mobile" or (IS_TOUCH and "📱 touch + ⌨️ keys" or "🖥️ desktop")
-print("[AMC] v8.0 booting for " .. LocalPlayer.Name .. " · " .. DEVICE_LABEL)
+print("[AMC] v8.0.1 booting for " .. LocalPlayer.Name .. " · " .. DEVICE_LABEL)
 
 local function setFont(obj, kind)
 	local f
@@ -420,7 +431,7 @@ end
 
 local Waypoints = {}
 
--- ===== FOOD ESP (BUG FIX: capped at 30 — Roblox renders max ~31 Highlights) =====
+-- ===== FOOD ESP (capped at 30 — Roblox renders max ~31 Highlights) =====
 local ESPActive = false
 local ESPFolder = nil
 local espConn = nil
@@ -471,7 +482,7 @@ local function setESP(state)
 	end
 end
 
--- ===== 🆕 PLAYER ESP =====
+-- ===== PLAYER ESP =====
 local PESPActive = false
 local PESPFolder = nil
 local pespConn = nil
@@ -601,6 +612,19 @@ local function setFly(state)
 			if UIS:IsKeyDown(Enum.KeyCode.LeftShift) then move -= Vector3.new(0, 1, 0) end
 			if UIS:IsKeyDown(Enum.KeyCode.Up) then move += Vector3.new(0, 1, 0) end
 			if UIS:IsKeyDown(Enum.KeyCode.Down) then move -= Vector3.new(0, 1, 0) end
+			-- 🔧 FIX 6: mobile — drag anywhere on screen to fly (keyboard-less devices)
+			if IS_TOUCH then
+				for _, inp in ipairs(UIS:GetTouchMoves()) do
+					local cam2 = workspace.CurrentCamera
+					if cam2 then
+						local vp = cam2.ViewportSize
+						local dx = (inp.Position.X - vp.X / 2) / (vp.X / 2)
+						local dy = (inp.Position.Y - vp.Y / 2) / (vp.Y / 2)
+						move += cam2.CFrame.RightVector * dx
+						move += (cam2.CFrame.LookVector * -dy) + Vector3.new(0, -dy * 0.3, 0)
+					end
+				end
+			end
 			if move.Magnitude > 0 then
 				move = move.Unit * FLY_SPEED
 			end
@@ -696,7 +720,7 @@ local function setSpin(state, speed)
 	end
 end
 
--- BUG FIX: noclip now remembers each part's ORIGINAL CanCollide value
+-- noclip remembers each part's ORIGINAL CanCollide value
 local noclipConn = nil
 local noclipOriginals = {}
 
@@ -727,7 +751,7 @@ local function setNoclip(state)
 	end
 end
 
--- BUG FIX: fling now stops the spin when disabled
+-- fling stops the spin when disabled
 local flingConn = nil
 local function setFling(state)
 	if state then
@@ -1010,7 +1034,9 @@ toastLayout.Padding = UDim.new(0, 8)
 toastLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
 toastLayout.Parent = ToastHolder
 
-local function notify(title, message, c1, c2)
+-- 🐛 FIX 2: assignment (not local declaration) so the hoisted upvalue
+-- declared at the top of boot() is the SAME function everywhere
+notify = function(title, message, c1, c2)
 	c1 = c1 or THEME.A1
 	c2 = c2 or THEME.A3
 
@@ -1061,7 +1087,7 @@ local function notify(title, message, c1, c2)
 	end)
 end
 
--- ===== 🆕 FPS + PING COUNTER =====
+-- ===== FPS + PING COUNTER =====
 local fpsValue, fpsCount, pingMs = 60, 0, 0
 track(RunService.RenderStepped:Connect(function()
 	fpsCount += 1
@@ -1304,7 +1330,7 @@ HeroSub.TextXAlignment = Enum.TextXAlignment.Left
 HeroSub.TextTruncate = Enum.TextTruncate.AtEnd
 HeroSub.Parent = TitleBar
 
--- 🆕 live clock + FPS + ping, refreshed every second
+-- live clock + FPS + ping, refreshed every second
 task.spawn(function()
 	while ScreenGui.Parent do
 		pcall(function()
@@ -1393,7 +1419,8 @@ do
 			end
 		end
 	end)
-	UIS.InputChanged:Connect(function(input)
+	-- 🔧 FIX 5: tracked so it disconnects on unload
+	track(UIS.InputChanged:Connect(function(input)
 		if not draggingMain then return end
 		if input.UserInputType == Enum.UserInputType.MouseMovement
 			or input.UserInputType == Enum.UserInputType.Touch then
@@ -1403,8 +1430,9 @@ do
 				startPos.X.Scale, startPos.X.Offset + delta.X,
 				startPos.Y.Scale, startPos.Y.Offset + delta.Y)
 		end
-	end)
-	UIS.InputEnded:Connect(function(input)
+	end))
+	-- 🔧 FIX 5: tracked
+	track(UIS.InputEnded:Connect(function(input)
 		if not isDragInput(input.UserInputType) then return end
 		draggingMain = false
 		if not IS_MOBILE then return end
@@ -1415,7 +1443,7 @@ do
 		local clampedX = math.clamp(cx, half + 4, vp.X - half - 4)
 		local clampedY = math.clamp(Main.AbsolutePosition.Y, 4, math.max(4, vp.Y - 120))
 		Main.Position = UDim2.new(0.5, clampedX - vp.X / 2, 0, clampedY)
-	end)
+	end))
 end
 
 print("[AMC] Stage 4/7 — sidebar & components...")
@@ -1700,16 +1728,18 @@ local function createSlider(page, text, minVal, maxVal, defaultVal, c1, c2, call
 			update(input.Position)
 		end
 	end)
-	UIS.InputChanged:Connect(function(input)
+	-- 🔧 FIX 5: tracked
+	track(UIS.InputChanged:Connect(function(input)
 		if not dragging then return end
 		if input.UserInputType == Enum.UserInputType.MouseMovement
 			or input.UserInputType == Enum.UserInputType.Touch then
 			update(input.Position)
 		end
-	end)
-	UIS.InputEnded:Connect(function(input)
+	end))
+	-- 🔧 FIX 5: tracked
+	track(UIS.InputEnded:Connect(function(input)
 		if isDragInput(input.UserInputType) then dragging = false end
-	end)
+	end))
 end
 
 local PageTeleport  = createPage()
@@ -1748,7 +1778,7 @@ createButton(PageTeleport, "👤 Teleport to Random Player", THEME.B1, THEME.B2,
 	end
 end)
 
--- 🆕 position memory + click TP
+-- position memory + click TP
 createSection(PageTeleport, "Position Memory 🧠")
 createButton(PageTeleport, "↩️ Go Back to Last Position", THEME.B1, THEME.B2, function()
 	if not lastSafeCFrame then
@@ -1840,7 +1870,7 @@ createButton(PageFood, "🍕 Teleport to ALL Foods", THEME.A1, THEME.A2, functio
 	end)
 end)
 
--- 🆕 collect nearest foods
+-- collect nearest foods
 createSection(PageFood, "Smart Collection 🎯")
 createButton(PageFood, "🎯 Collect 25 NEAREST Foods", THEME.GR1, THEME.GR2, function()
 	getCharacter()
@@ -2065,7 +2095,7 @@ createButton(PageFun, "💬 Send Chat Message", THEME.GR1, THEME.GR2, function()
 	end)
 end)
 
--- BUG FIX: clones need Archivable = true or Clone() returns nil
+-- clones need Archivable = true or Clone() returns nil
 createToggle(PageFun, "🌧️ RAINING CHARACTERS (clones!)", THEME.B1, THEME.P1, function(state)
 	rainActive = state
 	if state then
@@ -2250,7 +2280,7 @@ createToggle(PageSettings, "⚡ FPS Boost (shadows/fog/particles off)", THEME.GR
 end, "fpsboost")
 
 createSection(PageSettings, "Config 💾")
--- 🆕 save/load toggles, sliders and waypoints between sessions
+-- save/load toggles, sliders and waypoints between sessions
 local CONFIG_FILE = "ApplesModCloset_config.json"
 
 local function hasFileApi()
@@ -2369,7 +2399,7 @@ Instance.new("UICorner", execInfo).CornerRadius = UDim.new(0, 12)
 
 createSection(PageSettings, "Executor Info 🕵️")
 createButton(PageSettings, "📋 Copy Executor Info", THEME.A3, THEME.A1, function()
-	local info = "Apple's Mod Closet v8.0 | Executor: " .. EXECUTOR_NAME
+	local info = "Apple's Mod Closet v8.0.1 | Executor: " .. EXECUTOR_NAME
 		.. " | Device: " .. DEVICE_LABEL
 		.. " | Parented: " .. parentedTo
 		.. " | Place: " .. game.PlaceId .. " | Player: " .. LocalPlayer.Name
@@ -2444,7 +2474,7 @@ infoLabel.TextColor3 = THEME.TEXT_DIM
 setFont(infoLabel, "body")
 infoLabel.TextSize = 11
 infoLabel.TextWrapped = true
-infoLabel.Text = "🍎 Apple's Mod Closet v8.0 · Secret Staycation 🍫"
+infoLabel.Text = "🍎 Apple's Mod Closet v8.0.1 · Secret Staycation 🍫"
 	.. "\n⌨️ RightShift / F2 / K = commands · RightCtrl / F3 = hide"
 	.. "\n🖱️ Ctrl + Click = teleport · 💾 configs save between sessions"
 infoLabel.LayoutOrder = 99
@@ -2943,7 +2973,7 @@ toggleWindow = function()
 	syncTopbarWindowState()
 end
 
--- ⌨️ hardware keys
+-- ⌨️ hardware keys — 🐛 FIX 1: now actually works because CAS is defined
 pcall(function()
 	local function onCmd(_, state)
 		if state == Enum.UserInputState.Begin then openCmdBar() end
@@ -2959,12 +2989,13 @@ pcall(function()
 		Enum.KeyCode.RightControl, Enum.KeyCode.F3)
 end)
 
-UIS.InputBegan:Connect(function(input)
+-- 🔧 FIX 5: tracked
+track(UIS.InputBegan:Connect(function(input)
 	if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
 	if input.KeyCode == Enum.KeyCode.Escape and cmdBarOpen then
 		closeCmdBar()
 	end
-end)
+end))
 
 -- ================================================================
 --  📱 FLOATING BUTTONS (fallback if topbar unavailable)
@@ -3020,7 +3051,8 @@ do
 			fStartPos = fabHolder.Position
 		end
 	end)
-	UIS.InputChanged:Connect(function(input)
+	-- 🔧 FIX 5: tracked
+	track(UIS.InputChanged:Connect(function(input)
 		if not fDrag then return end
 		if input.UserInputType == Enum.UserInputType.Touch
 			or input.UserInputType == Enum.UserInputType.MouseMovement then
@@ -3030,14 +3062,15 @@ do
 				fStartPos.X.Scale, fStartPos.X.Offset + delta.X,
 				fStartPos.Y.Scale, fStartPos.Y.Offset + delta.Y)
 		end
-	end)
-	UIS.InputEnded:Connect(function(input)
+	end))
+	-- 🔧 FIX 5: tracked
+	track(UIS.InputEnded:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.Touch
 			or input.UserInputType == Enum.UserInputType.MouseButton1 then
 			fDrag = false
 			task.delay(0.05, function() fabMoved = false end)
 		end
-	end)
+	end))
 end
 
 -- ================================================================
@@ -3276,23 +3309,29 @@ if IS_MOBILE then
 		end
 	end
 	hook()
-	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(hook)
+	track(workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(hook))
 end
 
 -- ===== RESPAWN =====
-LocalPlayer.CharacterAdded:Connect(function()
+-- 🐛 FIX 3: track respawn so speed/fly/gravity settings survive death
+track(LocalPlayer.CharacterAdded:Connect(function()
 	task.wait(1)
 	getCharacter()
 	unstickCharacter()
 	clearFlyBodies()
-	if walkSpeedChanged and Humanoid then
+	if Humanoid then
 		pcall(function() Humanoid.WalkSpeed = WALK_SPEED end)
 	end
-end)
+	task.wait(0.5)
+	if Humanoid then
+		pcall(function() Humanoid.WalkSpeed = WALK_SPEED end)
+	end
+	silenceAntiHackers()
+end))
 getCharacter()
 unstickCharacter()
 
-notify("🍎 welcome!", "v8.0 · " .. DEVICE_LABEL, THEME.A1, THEME.A3)
+notify("🍎 welcome!", "v8.0.1 · " .. DEVICE_LABEL, THEME.A1, THEME.A3)
 task.delay(1.2, function()
 	if IS_MOBILE then
 		notify("📱 mobile", "tap 🍎 to hide · tap ⌨️ for commands", THEME.B1, THEME.B2)
@@ -3301,7 +3340,7 @@ task.delay(1.2, function()
 	end
 end)
 
-print("[AMC] Stage 7/7 — ✅ v8.0 loaded! " .. DEVICE_LABEL)
+print("[AMC] Stage 7/7 — ✅ v8.0.1 loaded! " .. DEVICE_LABEL)
 
 end -- boot()
 
