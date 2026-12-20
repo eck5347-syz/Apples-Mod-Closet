@@ -3335,9 +3335,9 @@ end
 -- ================================================================
 --  🍎 APPLE ASSISTANT — the Apple from Secret Staycation helps you!
 -- ================================================================
-do
+local function initAppleAssistant()
 	local APPLE_IMG = "rbxassetid://129174339835839"
-	local API_KEY = AQ.Ab8RN6KPu_tjcx2m6wQOfJlvank_MxnS6AOZuuxCELA3waOdEg
+	local API_KEY = AQ.Ab8RN6LYHNzMY-N7jiHJk53wnBOM3DX-YkjfAGTUJWFpvp19Kg
 
 	-- ===== 🧠 OFFLINE APPLE BRAIN =====
 	local brain = {
@@ -3428,7 +3428,7 @@ do
 				max_tokens = 150,
 			})
 			local resp = req({
-				Url = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+				Url = "https://googleapis.com",
 				Method = "POST",
 				Headers = {
 					["Content-Type"] = "application/json",
@@ -3524,28 +3524,23 @@ do
 	MsgList.ZIndex = 751
 	MsgList.Parent = Chat
 
-	local ui = {}
-
-	local container = Instance.new ("Frame")
-
-	do	
 	local mlLayout = Instance.new("UIListLayout")
 	mlLayout.Padding = UDim.new(0, 6)
 	mlLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	mlLayout.Parent = container
+	mlLayout.Parent = MsgList
+
 	local mlPad = Instance.new("UIPadding")
 	mlPad.PaddingTop = UDim.new(0, 4)
 	mlPad.PaddingBottom = UDim.new(0, 4)
 	mlPad.PaddingLeft = UDim.new(0, 2)
 	mlPad.PaddingRight = UDim.new(0, 2)
-	mlPad.Parent = container
+	mlPad.Parent = MsgList
 
 	local function addBubble(text, fromApple)
 		local row = Instance.new("Frame")
 		row.Size = UDim2.new(1, 0, 0, 0)
 		row.AutomaticSize = Enum.AutomaticSize.Y
 		row.BackgroundTransparency = 1
-		row.LayoutOrder = nextOrder and 0 or 0
 		row.LayoutOrder = #MsgList:GetChildren()
 		row.ZIndex = 751
 		row.Parent = MsgList
@@ -3567,9 +3562,9 @@ do
 		bubble.TextWrapped = true
 		bubble.TextXAlignment = Enum.TextXAlignment.Left
 		bubble.TextYAlignment = Enum.TextYAlignment.Top
-		bubble.PaddingLeft = UDim.new(0, 12)
 		bubble.Parent = row
 		Instance.new("UICorner", bubble).CornerRadius = UDim.new(0, 12)
+
 		local bubPad = Instance.new("UIPadding")
 		bubPad.PaddingTop = UDim.new(0, 8)
 		bubPad.PaddingBottom = UDim.new(0, 8)
@@ -3629,7 +3624,7 @@ do
 				reply = aiRequest(question)
 			end
 			if not reply then
-				task.wait(0.5 + math.random() * 0.7) -- thinking pause
+				task.wait(0.5 + math.random() * 0.7)
 				reply = brainAnswer(question)
 			end
 			if Chat.Parent then
@@ -3657,7 +3652,7 @@ do
 	addBubble("Hi hi! I'm the Apple from Secret Staycation! 🍎 Ask me how anything in this mod menu works — farming, teleporting, commands, you name it!", true)
 
 	-- expose: command + Utility button
-	addCommand({ "apple", "ask" }, "apple [question]", "chat with the Apple helper 🍎", function(args, rest)
+	addCommand({ "apple", "ask" }, "apple [question]", "chat with the Apple helper 🍎", function(_, rest)
 		toggleChat()
 		if rest ~= "" then
 			task.delay(0.2, function() ask(rest) end)
@@ -3669,33 +3664,7 @@ do
 
 	print("[AMC] 🍎 Apple Assistant loaded (brain: " .. (API_KEY and "online AI" or "offline") .. ")")
 end
-
--- ===== RESPAWN =====
-track(LocalPlayer.CharacterAdded:Connect(function()
-	task.wait(1)
-	getCharacter()
-	unstickCharacter()
-	clearFlyBodies()
-	if Humanoid then
-		pcall(function() Humanoid.WalkSpeed = WALK_SPEED end)
-	end
-	task.wait(0.5)
-	if Humanoid then
-		pcall(function() Humanoid.WalkSpeed = WALK_SPEED end)
-	end
-	silenceAntiHackers()
-end))
-getCharacter()
-unstickCharacter()
-
-notify("🍎 welcome!", "v9.0 · " .. DEVICE_LABEL, THEME.A1, THEME.A3)
-task.delay(1.2, function()
-	if IS_MOBILE then
-		notify("📱 mobile", "tap 🍎 to hide · tap ⌨️ for commands", THEME.B1, THEME.B2)
-	else
-		notify("⌨️ keys", "RightShift / F2 / K = commands", THEME.B1, THEME.B2)
-	end
-end)
+initAppleAssistant()
 
 print("[AMC] Stage 7/7 — ✅ v9.0 loaded! " .. DEVICE_LABEL)
 
