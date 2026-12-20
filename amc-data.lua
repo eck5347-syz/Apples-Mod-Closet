@@ -1,10 +1,10 @@
 --[[
     ╔═══════════════════════════════════════════════════════════╗
-    ║   🍎 APPLE'S MOD CLOSET v8.0.2 — ALL-DEVICE 🍎             ║
-    ║   🍫 Made for SECRET STAYCATION (by ChocolateAnts)         ║
-    ║   🆕 v8.0.2: register-limit fix (200 local cap) — the      ║
-    ║      "Out of local registers" compile error is FIXED       ║
-    ║   ⌨️ COMMAND MODE: RightShift / F2 / K · hide: RCtrl / F3  ║
+    ║   🍎 APPLE'S MOD CLOSET v9.0 — ALL-DEVICE 🍎             ║
+    ║   🍫 Made for SECRET STAYCATION (by ChocolateAnts)        ║
+    ║   🆕 v9.0 - Ask Apple! An AI helper bot that guides you   ║
+    ║      through the closet🗄️                                 ║
+    ║   ⌨️ COMMAND MODE: RightShift / F2 / K · hide: RCtrl / F3 ║
     ╚═══════════════════════════════════════════════════════════╝
 ]]
 
@@ -141,7 +141,7 @@ local HAS_KEYS  = UIS.KeyboardEnabled
 local IS_MOBILE = IS_TOUCH and not HAS_KEYS
 
 local DEVICE_LABEL = IS_MOBILE and "📱 mobile" or (IS_TOUCH and "📱 touch + ⌨️ keys" or "🖥️ desktop")
-print("[AMC] v8.0.2 booting for " .. LocalPlayer.Name .. " · " .. DEVICE_LABEL)
+print("[AMC] v9.0 booting for " .. LocalPlayer.Name .. " · " .. DEVICE_LABEL)
 
 local function setFont(obj, kind)
 	local f
@@ -3332,6 +3332,338 @@ if IS_MOBILE then
 	track(workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(hook))
 end
 
+-- ================================================================
+--  🍎 APPLE ASSISTANT — the Apple from Secret Staycation helps you!
+-- ================================================================
+do
+	local APPLE_IMG = "rbxassetid://129174339835839"
+	local API_KEY = AQ.Ab8RN6KPu_tjcx2m6wQOfJlvank_MxnS6AOZuuxCELA3waOdEg
+
+	-- ===== 🧠 OFFLINE APPLE BRAIN =====
+	local brain = {
+		{ q = { "teleport", "tp ", "tp", "warp" },
+		  a = "Teleporting! Open the ⚡ Teleport tab to visit players, or type commands like 'tp <name>' in the command bar (RightShift). Ctrl+Click on the ground teleports you there instantly. 'back' returns you to your last spot! 🍎" },
+		{ q = { "farm", "auto", "collect", "grind" },
+		  a = "Auto-Farm is in the 🍕 Foods tab! It flies you to every food continuously — toggle '♻️ Auto-Farm Foods'. For a quick snack run, '🎯 Collect 25 NEAREST Foods' grabs what's closest. Pro tip: enable 🤖 Randomized Delays in Utility to look natural! 😉" },
+		{ q = { "esp", "see through", "highlight" },
+		  a = "ESP highlights things through walls! 👁️ Food ESP colors every food, 👥 Player ESP outlines other players in blue. Both live in the 🍕 Foods tab. Fun fact: I'm capped at 30 highlights because Roblox gets grumpy above that! 🍎" },
+		{ q = { "fly", "flying" },
+		  a = "FLY MODE! 🛫 Toggle it in the 🏃 Player tab, then: WASD to move, Space up, Shift down. On mobile, drag on the screen! Adjust Fly Speed with the slider. It uses physics forces so it's nice and smooth. Up, up and away~ 🍎" },
+		{ q = { "noclip", "through wall", "walls" },
+		  a = "Noclip lets you walk through walls like a ghost! 👻 It remembers every part's original collision so walls come back when you turn it off. Toggle it in the 🎉 Fun tab. Careful not to noclip into the void — that's what 🛟 Void Safety is for!" },
+		{ q = { "waypoint", "place", "save location", "marker" },
+		  a = "Waypoints are in the 📍 Places tab! Stand somewhere cool, hit 'SAVE Waypoint Here', and it's saved forever — they even survive relogging if you 💾 Save Config. Then click them to zip back anytime! 📍" },
+		{ q = { "command", "cmd", "how do i use" },
+		  a = "Press RightShift (or F2 or K) to open the ⌨️ command bar! Type 'help' to see EVERYTHING. Try: tp, foods, speed 50, fly, orbit <player>, hop, wp save... The command bar is honestly my favorite closet feature! ⌨️🍎" },
+		{ q = { "speed", "walk", "fast", "run" },
+		  a = "Walk Speed slider is in the 🏃 Player tab — default is 16, you can go up to 250! Your speed now survives respawning too. 'speed 50' in the command bar works as well. Zoom zoom! 🏃💨" },
+		{ q = { "orbit", "circle", "around player" },
+		  a = "Orbiting! 🪐 Pick a player in the 🎉 Fun tab and you'll circle around them like a little moon. Adjust distance and speed with the sliders. 'orbit <player> 5 10' = speed 5, radius 10. It's adorably chaotic!" },
+		{ q = { "config", "save settings", "remember" },
+		  a = "💾 Save Config (in ⚙️ Utility) writes your toggles, sliders AND waypoints to a file! Next session, hit 📂 Load Config and everything's back. Needs an executor with writefile support. Tidy closet = tidy settings! 🍎" },
+		{ q = { "server", "hop", "switch server", "lag" },
+		  a = "Server Hop (⚙️ Utility) finds a fresh server and teleports you there — great for farming food respawns or escaping lag! 'hop' in the command bar works too. 🌐" },
+		{ q = { "afk", "kick", "idle" },
+		  a = "💤 Anti-AFK (⚙️ Utility) keeps you from getting kicked while idle — it subtly wiggles your camera so Roblox thinks you're active. Perfect for overnight farming runs! 💤" },
+		{ q = { "jump", "inf jump", "infinite" },
+		  a = "🦘 Infinite Jump in the 🏃 Player tab — jump mid-air as many times as you want! Tune Jump Velocity with the slider, or hit 🚀 Super Jump / ROCKET LAUNCH for one massive hop! 🚀" },
+		{ q = { "hide", "close menu", "minimize" },
+		  a = "RightCtrl or F3 hides/shows the whole window! On mobile, tap the 🍎 floating button. The ⌨️ button opens commands. I'm always here in the closet even when hidden~ 🍎" },
+		{ q = { "apple", "who are you", "your name", "hello", "hi", "hey" },
+		  a = { "Hi hi! I'm the Apple from Secret Staycation! 🍎 Ask me about ANY feature — teleporting, farming, flying, commands... I know all the closet secrets!",
+			    "Heyyy! 🍎 Apple here, your staycation guide! Try asking 'how does farming work' or 'what commands are there'!",
+			    "Hii! 🍎 I live in this mod closet full-time. Rent is paid in pancakes. Ask me anything about the menu!" } },
+		{ q = { "secret staycation", "game", "what is this" },
+		  a = "Secret Staycation is the cozy game where you play AS food hiding around the house! 🍰 You transform into whichever food you touch. This mod menu helps you zip between foods, find players, and cause friendly chaos. 🍎" },
+		{ q = { "thank", "thx", "ty", "cool", "awesome", "love" },
+		  a = { "Aww, you're the sweetest! 🍎💕", "Any time! That's what closet apples are for! 🍎", "Hehe, glad I could help! Come back anytime~ 🍎" } },
+		{ q = { "help me", "what can you", "what do you do", "capabilities" },
+		  a = "I'm your guide to the whole closet! 🍎 Ask me about: teleporting, food farming, ESP, flying, noclip, orbiting, waypoints, commands, configs, server hopping, anti-AFK... anything in the menu! Try 'how do commands work'!" },
+	}
+
+	local function brainAnswer(question)
+		local q = (question or ""):lower()
+		local best, bestScore = nil, 0
+		for _, entry in ipairs(brain) do
+			for _, kw in ipairs(entry.q) do
+				if q:find(kw, 1, true) then
+					local score = #kw
+					if score > bestScore then
+						best, bestScore = entry, score
+					end
+				end
+			end
+		end
+		if best then
+			local a = best.a
+			if type(a) == "table" then a = a[math.random(#a)] end
+			return a
+		end
+		local fallbacks = {
+			"Hmm, I don't know that one yet! 🍎 Try asking about: teleporting, farming, ESP, flying, noclip, waypoints, commands, configs, or server hopping!",
+			"That's beyond my apple knowledge for now! 🍎 But typing 'help' in the command bar shows every feature. Or ask me about farming — that's my specialty!",
+			"Ooh, good question! My brain is still small (I'm an apple 🍎). Try: 'how does ESP work', 'what are waypoints', or 'server hop'!",
+		}
+		return fallbacks[math.random(#fallbacks)]
+	end
+
+	-- ===== 🌐 OPTIONAL REAL-AI MODE =====
+	local function aiRequest(question)
+		if not API_KEY then
+			local ok, g = pcall(getgenv)
+			if ok and g and g.APPLE_AI_KEY then API_KEY = g.APPLE_AI_KEY end
+		end
+		if not API_KEY then return nil end
+		local req = (type(request) == "function" and request)
+			or (type(http_request) == "function" and http_request)
+			or (http and type(http.request) == "function" and http.request)
+		if not req then return nil end
+		local ok, result = pcall(function()
+			local body = HttpService:JSONEncode({
+				model = "gemini-2.0-flash",
+				messages = {
+					{ role = "system", content = "You are Apple, a cute helpful apple character from the Roblox game Secret Staycation, living inside a mod menu called Apple's Mod Closet. Be friendly, brief (2-3 sentences max), use occasional fruit/food emojis, and help with questions about the mod menu features: teleporting, food farming, ESP, fly, noclip, orbit, waypoints, configs, commands, server hop." },
+					{ role = "user", content = question },
+				},
+				max_tokens = 150,
+			})
+			local resp = req({
+				Url = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+				Method = "POST",
+				Headers = {
+					["Content-Type"] = "application/json",
+					["Authorization"] = "Bearer " .. API_KEY,
+				},
+				Body = body,
+			})
+			local decoded = HttpService:JSONDecode(resp.Body)
+			return decoded.choices and decoded.choices[1]
+				and decoded.choices[1].message and decoded.choices[1].message.content
+		end)
+		return ok and result or nil
+	end
+
+	-- ===== 💬 CHAT WINDOW =====
+	local chatW, chatH = IS_MOBILE and 320 or 360, IS_MOBILE and 400 or 440
+	local Chat = gradFrame(ScreenGui, UDim2.new(0, chatW, 0, chatH),
+		UDim2.new(0.5, -chatW / 2, 0.5, -chatH / 2), THEME.G1_DARK, THEME.G2_DARK, 18)
+	Chat.Name = "AppleChat"
+	Chat.ZIndex = 750
+	Chat.Visible = false
+	local chatStroke = Instance.new("UIStroke")
+	chatStroke.Color = THEME.A1
+	chatStroke.Thickness = 1.5
+	chatStroke.Transparency = 0.25
+	chatStroke.Parent = Chat
+
+	-- header with the Apple decal
+	local Head = Instance.new("Frame")
+	Head.Size = UDim2.new(1, 0, 0, 64)
+	Head.BackgroundTransparency = 1
+	Head.Parent = Chat
+
+	local AppleFace = Instance.new("ImageLabel")
+	AppleFace.Size = UDim2.new(0, 48, 0, 48)
+	AppleFace.Position = UDim2.new(0, 10, 0, 8)
+	AppleFace.BackgroundTransparency = 1
+	AppleFace.Image = APPLE_IMG
+	AppleFace.ZIndex = 751
+	AppleFace.Parent = Head
+	Instance.new("UICorner", AppleFace).CornerRadius = UDim.new(1, 0)
+	local faceRing = Instance.new("UIStroke")
+	faceRing.Color = THEME.RED
+	faceRing.Thickness = 2.5
+	faceRing.Parent = AppleFace
+
+	local AppleName = Instance.new("TextLabel")
+	AppleName.Size = UDim2.new(1, -80, 0, 26)
+	AppleName.Position = UDim2.new(0, 66, 0, 10)
+	AppleName.BackgroundTransparency = 1
+	AppleName.Text = "Apple 🍎 · your helper"
+	AppleName.TextColor3 = THEME.RED
+	setFont(AppleName, "head")
+	AppleName.TextSize = 16
+	AppleName.TextXAlignment = Enum.TextXAlignment.Left
+	AppleName.ZIndex = 751
+	AppleName.Parent = Head
+
+	local AppleSub = Instance.new("TextLabel")
+	AppleSub.Size = UDim2.new(1, -80, 0, 16)
+	AppleSub.Position = UDim2.new(0, 66, 0, 36)
+	AppleSub.BackgroundTransparency = 1
+	AppleSub.Text = API_KEY and "brain: online AI 🌐" or "brain: offline 🧠 (no key set)"
+	AppleSub.TextColor3 = THEME.TEXT_DIM
+	setFont(AppleSub, "body")
+	AppleSub.TextSize = 10
+	AppleSub.TextXAlignment = Enum.TextXAlignment.Left
+	AppleSub.ZIndex = 751
+	AppleSub.Parent = Head
+
+	local ChatX = Instance.new("TextButton")
+	ChatX.Size = UDim2.new(0, 28, 0, 28)
+	ChatX.Position = UDim2.new(1, -36, 0, 8)
+	ChatX.BackgroundColor3 = THEME.PINK2
+	ChatX.Text = "✕"
+	ChatX.TextColor3 = Color3.new(1, 1, 1)
+	setFont(ChatX, "bold")
+	ChatX.TextSize = 12
+	ChatX.ZIndex = 752
+	ChatX.Parent = Head
+	Instance.new("UICorner", ChatX).CornerRadius = UDim.new(1, 0)
+
+	-- message list
+	local MsgList = Instance.new("ScrollingFrame")
+	MsgList.Size = UDim2.new(1, -16, 1, -134)
+	MsgList.Position = UDim2.new(0, 8, 0, 64)
+	MsgList.BackgroundTransparency = 1
+	MsgList.BorderSizePixel = 0
+	MsgList.ScrollBarThickness = 4
+	MsgList.ScrollBarImageColor3 = THEME.A2
+	MsgList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	MsgList.CanvasSize = UDim2.new(0, 0, 0, 0)
+	MsgList.ZIndex = 751
+	MsgList.Parent = Chat
+	local mlLayout = Instance.new("UIListLayout")
+	mlLayout.Padding = UDim.new(0, 6)
+	mlLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	mlLayout.Parent = MsgList
+	local mlPad = Instance.new("UIPadding")
+	mlPad.PaddingTop = UDim.new(0, 4)
+	mlPad.PaddingBottom = UDim.new(0, 4)
+	mlPad.PaddingLeft = UDim.new(0, 2)
+	mlPad.PaddingRight = UDim.new(0, 2)
+	mlPad.Parent = MsgList
+
+	local function addBubble(text, fromApple)
+		local row = Instance.new("Frame")
+		row.Size = UDim2.new(1, 0, 0, 0)
+		row.AutomaticSize = Enum.AutomaticSize.Y
+		row.BackgroundTransparency = 1
+		row.LayoutOrder = nextOrder and 0 or 0
+		row.LayoutOrder = #MsgList:GetChildren()
+		row.ZIndex = 751
+		row.Parent = MsgList
+
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft = fromApple and UDim.new(0, 0) or UDim.new(0, 40)
+		pad.PaddingRight = fromApple and UDim.new(0, 40) or UDim.new(0, 0)
+		pad.Parent = row
+
+		local bubble = Instance.new("TextLabel")
+		bubble.Size = UDim2.new(1, 0, 0, 0)
+		bubble.AutomaticSize = Enum.AutomaticSize.Y
+		bubble.BackgroundColor3 = fromApple and THEME.G1_LIGHT or THEME.A2
+		bubble.BackgroundTransparency = 0.12
+		bubble.Text = (fromApple and "🍎  " or "You  ") .. text
+		bubble.TextColor3 = Color3.new(1, 1, 1)
+		setFont(bubble, "body")
+		bubble.TextSize = 12
+		bubble.TextWrapped = true
+		bubble.TextXAlignment = Enum.TextXAlignment.Left
+		bubble.TextYAlignment = Enum.TextYAlignment.Top
+		bubble.PaddingLeft = UDim2... -- placeholder removed
+		bubble.Parent = row
+		Instance.new("UICorner", bubble).CornerRadius = UDim.new(0, 12)
+		local bubPad = Instance.new("UIPadding")
+		bubPad.PaddingTop = UDim.new(0, 8)
+		bubPad.PaddingBottom = UDim.new(0, 8)
+		bubPad.PaddingLeft = UDim.new(0, 10)
+		bubPad.PaddingRight = UDim.new(0, 10)
+		bubPad.Parent = bubble
+
+		task.defer(function()
+			MsgList.CanvasPosition = Vector2.new(0, math.max(0, MsgList.AbsoluteCanvasSize.Y))
+		end)
+	end
+
+	-- input row
+	local InputBox = Instance.new("TextBox")
+	InputBox.Size = UDim2.new(1, -84, 0, 40)
+	InputBox.Position = UDim2.new(0, 10, 1, -58)
+	InputBox.BackgroundColor3 = THEME.G2_CARD
+	InputBox.BorderSizePixel = 0
+	InputBox.PlaceholderText = "ask Apple anything... 🍎"
+	InputBox.PlaceholderColor3 = THEME.TEXT_DIM
+	InputBox.Text = ""
+	InputBox.TextColor3 = Color3.new(1, 1, 1)
+	setFont(InputBox, "body")
+	InputBox.TextSize = 13
+	InputBox.ClearTextOnFocus = false
+	InputBox.TextXAlignment = Enum.TextXAlignment.Left
+	InputBox.ZIndex = 751
+	InputBox.Parent = Chat
+	Instance.new("UICorner", InputBox).CornerRadius = UDim.new(0, 12)
+	local inPad = Instance.new("UIPadding")
+	inPad.PaddingLeft = UDim.new(0, 10)
+	inPad.Parent = InputBox
+
+	local SendBtn = Instance.new("TextButton")
+	SendBtn.Size = UDim2.new(0, 62, 0, 40)
+	SendBtn.Position = UDim2.new(1, -72, 1, -58)
+	SendBtn.BackgroundColor3 = THEME.A1
+	SendBtn.Text = "Ask 🍎"
+	SendBtn.TextColor3 = Color3.new(1, 1, 1)
+	setFont(SendBtn, "bold")
+	SendBtn.TextSize = 13
+	SendBtn.AutoButtonColor = false
+	SendBtn.ZIndex = 751
+	SendBtn.Parent = Chat
+	Instance.new("UICorner", SendBtn).CornerRadius = UDim.new(0, 12)
+
+	local busy = false
+	local function ask(question)
+		if busy or question == "" then return end
+		busy = true
+		addBubble(question, false)
+		InputBox.Text = ""
+		AppleSub.Text = "Apple is thinking... 💭"
+		task.spawn(function()
+			local reply = nil
+			if API_KEY then
+				reply = aiRequest(question)
+			end
+			if not reply then
+				task.wait(0.5 + math.random() * 0.7) -- thinking pause
+				reply = brainAnswer(question)
+			end
+			if Chat.Parent then
+				addBubble(reply, true)
+				AppleSub.Text = API_KEY and "brain: online AI 🌐" or "brain: offline 🧠 (no key set)"
+			end
+			busy = false
+		end)
+	end
+
+	SendBtn.MouseButton1Click:Connect(function() ask(InputBox.Text) end)
+	InputBox.FocusLost:Connect(function(enter) if enter then ask(InputBox.Text) end end)
+	ChatX.MouseButton1Click:Connect(function() Chat.Visible = false end)
+
+	local function toggleChat()
+		Chat.Visible = not Chat.Visible
+		if Chat.Visible then
+			task.defer(function()
+				pcall(function() InputBox:CaptureFocus() end)
+			end)
+		end
+	end
+
+	-- greeting
+	addBubble("Hi hi! I'm the Apple from Secret Staycation! 🍎 Ask me how anything in this mod menu works — farming, teleporting, commands, you name it!", true)
+
+	-- expose: command + Utility button
+	addCommand({ "apple", "ask" }, "apple [question]", "chat with the Apple helper 🍎", function(args, rest)
+		toggleChat()
+		if rest ~= "" then
+			task.delay(0.2, function() ask(rest) end)
+		end
+	end)
+	createButton(PageSettings, "🍎 Ask the Apple (helper bot)", THEME.GR1, THEME.GR2, function()
+		toggleChat()
+	end)
+
+	print("[AMC] 🍎 Apple Assistant loaded (brain: " .. (API_KEY and "online AI" or "offline") .. ")")
+end
+
 -- ===== RESPAWN =====
 track(LocalPlayer.CharacterAdded:Connect(function()
 	task.wait(1)
@@ -3350,7 +3682,7 @@ end))
 getCharacter()
 unstickCharacter()
 
-notify("🍎 welcome!", "v8.0.2 · " .. DEVICE_LABEL, THEME.A1, THEME.A3)
+notify("🍎 welcome!", "v9.0 · " .. DEVICE_LABEL, THEME.A1, THEME.A3)
 task.delay(1.2, function()
 	if IS_MOBILE then
 		notify("📱 mobile", "tap 🍎 to hide · tap ⌨️ for commands", THEME.B1, THEME.B2)
@@ -3359,7 +3691,7 @@ task.delay(1.2, function()
 	end
 end)
 
-print("[AMC] Stage 7/7 — ✅ v8.0.2 loaded! " .. DEVICE_LABEL)
+print("[AMC] Stage 7/7 — ✅ v9.0 loaded! " .. DEVICE_LABEL)
 
 end -- boot()
 
