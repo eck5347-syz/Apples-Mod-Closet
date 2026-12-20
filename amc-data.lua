@@ -3337,7 +3337,7 @@ end
 -- ================================================================
 local function initAppleAssistant()
 	local APPLE_IMG = "rbxassetid://129174339835839"
-	local API_KEY = AQ.Ab8RN6LYHNzMY-N7jiHJk53wnBOM3DX-YkjfAGTUJWFpvp19Kg
+	local API_KEY = "AQ.Ab8RN6LYHNzMY-N7jiHJk53wnBOM3DX-YkjfAGTUJWFpvp19Kg"
 
 	-- ===== 🧠 OFFLINE APPLE BRAIN =====
 	local brain = {
